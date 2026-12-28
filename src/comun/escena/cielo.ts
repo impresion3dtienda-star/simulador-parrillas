@@ -8,6 +8,8 @@ export interface Cielo {
   suelo: string;
   nubes: number;
   fuerza: number;
+  // Cuánto se pierde la cordillera en la bruma (0 a 1).
+  bruma?: number;
 }
 
 // Cielo con nubes y cordillera al fondo, dibujado por la tarjeta gráfica.
@@ -18,13 +20,13 @@ export function crearCielo(c: Cielo, sol: THREE.Vector3) {
     uniforms: {
       cenit: color(c.cenit), horizonte: color(c.horizonte), resplandor: color(c.resplandor),
       cerros: color(c.cerros), suelo: color(c.suelo),
-      nubes: { value: c.nubes }, fuerza: { value: c.fuerza }, sol: { value: sol.clone().normalize() },
+      nubes: { value: c.nubes }, fuerza: { value: c.fuerza }, bruma: { value: c.bruma ?? 0.45 }, sol: { value: sol.clone().normalize() },
     },
     vertexShader: `varying vec3 d;
       void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `varying vec3 d;
       uniform vec3 cenit, horizonte, resplandor, cerros, suelo, sol;
-      uniform float nubes, fuerza;
+      uniform float nubes, fuerza, bruma;
       float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float r(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -45,10 +47,10 @@ export function crearCielo(c: Cielo, sol: THREE.Vector3) {
         float lejos = cima(x * 2.2, 2.0) * 0.25 - 0.02, cerca = cima(x * 1.6, 8.0) * 0.07 - 0.01;
         if (y < lejos) {
           float luzRoca = n(vec2(x * 38.0, y * 70.0));
-          vec3 roca = mix(cerros, horizonte, 0.45) * (0.75 + luzRoca * 0.5);
+          vec3 roca = mix(cerros, horizonte, bruma) * (0.75 + luzRoca * 0.5);
           float nieve = smoothstep(0.1, 0.15, y + (luzRoca - 0.5) * 0.06);
-          roca = mix(roca, mix(vec3(0.85), horizonte, 0.45), nieve * 0.75);
-          c = mix(roca, horizonte, smoothstep(0.09, 0.0, y) * 0.55);
+          roca = mix(roca, mix(vec3(0.95), horizonte, bruma), nieve * 0.75);
+          c = mix(roca, horizonte, smoothstep(0.09, 0.0, y) * (0.1 + bruma));
         }
         if (y < cerca) c = mix(cerros * (0.5 + n(vec2(x * 60.0, y * 160.0)) * 0.6), horizonte, mix(0.95, 0.35, smoothstep(0.0, 0.045, y)));
         if (y < 0.0) c = mix(horizonte * 0.95, suelo, smoothstep(0.03, 0.25, -y));

@@ -6,19 +6,19 @@ import { medidas } from './recetas';
 export const esTelefono = matchMedia('(pointer: coarse)').matches;
 const N = esTelefono ? 256 : 512;
 
-const NOMBRES = ['piedra', 'lajas', 'ladrillo', 'greda', 'adobe', 'tablas', 'gravilla', 'pasto', 'corteza', 'roble', 'maderaVieja', 'barro', 'carne',
+const NOMBRES = ['piedra', 'ladrillo', 'greda', 'pasto', 'corteza', 'roble', 'maderaVieja', 'barro', 'carne',
   'hormigon', 'porcelanato', 'estuco', 'nogal', 'deck', 'gravillaClara', 'cesped',
-  'estucoCrema', 'damero', 'caliza', 'marmol', 'pizarra'] as const;
+  'mosaico', 'agua', 'maicillo', 'huevillo'] as const;
 type Nombre = (typeof NOMBRES)[number];
 
 // Mientras se calcula la textura, cada material muestra su color promedio.
 const PROMEDIO: Record<Nombre, string> = {
-  piedra: '#8d8270', lajas: '#87827a', ladrillo: '#8c6350', greda: '#94694f', adobe: '#dccbb0', tablas: '#8a6b4e',
-  gravilla: '#8a8172', pasto: '#59612f', corteza: '#5a4a3a', roble: '#86603f', maderaVieja: '#6a5641',
+  piedra: '#8d8270', ladrillo: '#8c6350', greda: '#94694f',
+  pasto: '#59612f', corteza: '#5a4a3a', roble: '#86603f', maderaVieja: '#6a5641',
   barro: '#a5664a', carne: '#6b3820',
   hormigon: '#a4a29e', porcelanato: '#9b9893', estuco: '#dedbd4', nogal: '#9c7048', deck: '#8a7d70',
-  gravillaClara: '#a5a096', cesped: '#566c30', estucoCrema: '#dccaa8', damero: '#94908a', caliza: '#cfc1a4',
-  marmol: '#dcd9d2', pizarra: '#565c62',
+  gravillaClara: '#a5a096', cesped: '#566c30', maicillo: '#b8996a', huevillo: '#8f8a81',
+  mosaico: '#74b8be', agua: '#16809c',
 };
 
 let alListo = () => {};

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { crearObra, PISO, type Obra, type Terreno } from '../../../comun/escena/obra';
-import { superficie as s } from '../../../comun/escena/superficies';
+import { mapear, superficie as s } from '../../../comun/escena/superficies';
 import { agave, arbol, arbusto, coiron, enredadera, prado, seto } from '../../../comun/escena/natura';
 import { azar, material } from '../../../comun/escena/materiales';
 import { fundir } from '../../../comun/escena/fundir';
@@ -213,18 +213,90 @@ function plaza(o: Obra) {
   }
 }
 
+// Piscina: bordes del agua, en metros.
+const pileta = { x0: -1.3, x1: 1.5, z0: 3.25, z1: 7.15 };
+
+// Suelo plano con el hueco de la piscina.
+function sueloConHueco(o: Obra, forma: THREE.Shape, m: THREE.Material, y: number) {
+  const { x0, x1, z0, z1 } = pileta;
+  forma.holes.push(new THREE.Path([[x0, -z0], [x1, -z0], [x1, -z1], [x0, -z1]].map(([a, b]) => new THREE.Vector2(a, b))));
+  o.poner(mapear(new THREE.ShapeGeometry(forma, 72).rotateX(-Math.PI / 2), m), m, 0, y, 0).castShadow = false;
+}
+
+function piscina(o: Obra) {
+  const { caja } = o, { x0, x1, z0, z1 } = pileta;
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, a = x1 - x0, f = z1 - z0, hondo = 1.25, mosaico = s.mosaico();
+  // Vaso bajo el nivel del suelo; las paredes llegan justo hasta el borde.
+  caja(a + 0.3, 0.1, f + 0.3, mosaico, mx, -hondo - 0.1, mz);
+  for (const x of [x0 - 0.075, x1 + 0.075]) caja(0.15, hondo, f + 0.3, mosaico, x, -hondo, mz);
+  for (const z of [z0 - 0.075, z1 + 0.075]) caja(a, hondo, 0.15, mosaico, mx, -hondo, z);
+  // Escalones del lado del pabellón.
+  for (let i = 0; i < 3; i++) caja(a, hondo - 0.32 - i * 0.28, 0.34, mosaico, mx, -hondo, z0 + 0.17 + i * 0.34);
+
+  // Borde de hormigón, con una línea de luz escondida debajo.
+  const alto = 0.05, vuelo = 0.03, ancho = 0.38;
+  caja(a + ancho * 2, alto, z0 + vuelo - 2.22, s.hormigon(), mx, 0, (z0 + vuelo + 2.22) / 2, 0.006);
+  caja(a + ancho * 2, alto, ancho + vuelo, s.hormigon(), mx, 0, z1 + (ancho - vuelo) / 2, 0.006);
+  for (const [x, l] of [[x0, -1], [x1, 1]])
+    caja(ancho + vuelo, alto, f - vuelo * 2, s.hormigon(), x + (l * (ancho - vuelo)) / 2, 0, mz, 0.006);
+  for (const x of [x0 + 0.008, x1 - 0.008]) caja(0.012, 0.014, f - 0.1, o.led, x, -0.022, mz, 0.002).castShadow = false;
+
+  const agua = s.agua();
+  agua.transparent = true;
+  agua.envMapIntensity = 1.6;
+  agua.normalScale.setScalar(1.6);
+  // De frente deja ver el fondo; de lado refleja el cielo, como el agua real.
+  agua.onBeforeCompile = (p) => {
+    p.fragmentShader = p.fragmentShader.replace('#include <opaque_fragment>', `
+      float deLado = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+      outgoingLight += vec3(0.62, 0.78, 0.9) * deLado * 0.75;
+      diffuseColor.a = mix(0.62, 0.97, clamp(deLado * 1.6, 0.0, 1.0));
+      #include <opaque_fragment>`);
+  };
+  const espejo = o.poner(mapear(new THREE.PlaneGeometry(a, f).rotateX(-Math.PI / 2), agua), agua, mx, -0.035, mz);
+  espejo.castShadow = false;
+}
+
+// Reposera de madera con colchoneta; la cabecera queda hacia -x.
+function reposera(o: Obra, x: number, z: number, toalla: boolean) {
+  const { caja } = o, g = new THREE.Group();
+  g.position.set(x, 0, z);
+  o.en(g, () => {
+    for (const l of [-1, 1]) {
+      caja(1.9, 0.06, 0.04, s.nogal(), 0, 0.24, l * 0.3, 0.004);
+      for (const p of [-0.85, 0.85]) caja(0.05, 0.24, 0.04, s.nogal(), p, 0.008, l * 0.3, 0.004);
+    }
+    for (let i = 0; i < 11; i++) caja(0.09, 0.02, 0.58, s.nogal(), -0.26 + i * 0.115, 0.285, 0, 0.003);
+    caja(1.24, 0.08, 0.56, o.liso(LINO), 0.32, 0.305, 0, 0.03);
+    // Respaldo inclinado, apoyado en el bastidor.
+    const r = new THREE.Group();
+    r.position.set(-0.3, PISO + 0.3, 0);
+    r.rotation.z = -0.55;
+    o.en(r, () => {
+      caja(0.72, 0.025, 0.58, s.nogal(), -0.36, -PISO - 0.02, 0, 0.004);
+      caja(0.72, 0.08, 0.56, o.liso(LINO), -0.36, -PISO + 0.005, 0, 0.03);
+      caja(0.2, 0.08, 0.42, o.liso(GRIS), -0.56, -PISO + 0.08, 0, 0.035);
+    });
+    caja(0.04, 0.3, 0.5, s.nogal(), -0.82, 0.29, 0, 0.004);
+    if (toalla) caja(0.34, 0.05, 0.4, o.liso('#4f8f98'), 0.6, 0.383, 0, 0.022);
+  });
+}
+
 export function moderno(): Terreno {
   const o = crearObra();
-  o.disco(80, s.cesped(), 0);
+  sueloConHueco(o, new THREE.Shape().absarc(0, 0, 80, 0, Math.PI * 2, false) as THREE.Shape, s.cesped(), 0);
   // Patio recto de gravilla clara con borde de acero.
   const x0 = -8.7, x1 = 9.5, z0 = -2.3, z1 = 7.6, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-  o.caja(x1 - x0, 0.01, z1 - z0, s.gravillaClara(), mx, 0, mz, 0.002).castShadow = false;
+  sueloConHueco(o, new THREE.Shape([[x0, -z1], [x1, -z1], [x1, -z0], [x0, -z0]].map(([a, b]) => new THREE.Vector2(a, b))), s.gravillaClara(), 0.01);
   for (const z of [z0, z1]) o.caja(x1 - x0 + 0.03, 0.045, 0.03, acero, mx, 0, z, 0.002);
   for (const x of [x0, x1]) o.caja(0.03, 0.045, z1 - z0 + 0.03, acero, x, 0, mz, 0.002);
-  // Pasos de hormigón hacia el pabellón y hacia cada rincón.
-  for (let i = 0; i < 8; i++) o.caja(2.6, 0.04, 0.74, s.hormigon(), 0, 0, 2.68 + i * 0.84, 0.006);
-  for (const [x, z, giro] of [[-1.95, 4.0, 0.9], [2.0, 4.7, -0.6]]) o.caja(1.0, 0.035, 0.8, s.hormigon(), x, 0, z, 0.006).rotation.y = giro;
-  o.sumar(prado(PISO, 15, (x, z) => (x < x0 || x > x1 || z < z0 || z > z1) && !(Math.abs(x) < 1.35 && z > 0), true));
+  piscina(o);
+  reposera(o, -2.8, 5.75, true);
+  reposera(o, -2.8, 6.9, false);
+  o.cilindro(0.17, 0.17, 0.34, s.hormigon(), -3.15, 0.008, 6.32, 40);
+  o.copa(-3.2, 0.348, 6.3);
+  o.copa(-3.09, 0.348, 6.36);
+  o.sumar(prado(PISO, 15, (x, z) => (x < x0 || x > x1 || z < z0 || z > z1), true));
 
   const techo = armarRincones(o, { empotrada: pabellon, movil: terraza, circular: plaza });
 
@@ -235,10 +307,10 @@ export function moderno(): Terreno {
     arbol(-7.4, PISO, -3.9, 4.8, 411, true), arbol(-3.9, PISO, -4.3, 5.2, 412, true),
     arbol(4.2, PISO, -4.1, 5, 413, true), arbol(7.9, PISO, -3.9, 4.6, 414, true),
   );
-  for (const l of [-1, 1]) {
-    for (let i = 0; i < 4; i++) o.sumar(coiron(l * 1.72, PISO, 5.2 + i * 0.62, 0.5, 420 + i + l * 9));
-    o.caja(0.085, 0.5, 0.085, acero, l * 1.72, 0, 7.75, 0.004);
-    o.caja(0.092, 0.04, 0.092, o.led, l * 1.72, 0.42, 7.75, 0.004).castShadow = false;
+  for (let i = 0; i < 4; i++) o.sumar(coiron(2.3, PISO, 5.75 + i * 0.5, 0.5, 420 + i));
+  for (const x of [-1.95, 2.15]) {
+    o.caja(0.085, 0.5, 0.085, acero, x, 0, 7.4, 0.004);
+    o.caja(0.092, 0.04, 0.092, o.led, x, 0.42, 7.4, 0.004).castShadow = false;
   }
 
   fundir(techo.objeto);

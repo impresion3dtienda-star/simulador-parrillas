@@ -69,7 +69,7 @@ const estuco = (color: string) => crear(2, 0.6, false, (u, v) => {
   const paleta = nube(u, v, 5, 6, 4, 191), grano = nube(u, v, 70, 70, 3, 193);
   return { alto: paleta * 0.5 + grano * 0.3, color: luz(hex(color), 0.9 + paleta * 0.1 + grano * 0.06), rugoso: 0.92 };
 });
-const guijarros = (tonos: string[]) => crear(1.3, 3.4, false, (u, v) => {
+const guijarros = (tonos: string[], escala = 1.3) => crear(escala, 3.4, false, (u, v) => {
   const { borde, id } = celdas(u + (nube(u, v, 20, 20, 2, 83) - 0.5) * 0.03, v, 62, 62, 81), cara = suave(0, 0.45, borde);
   return { alto: cara, color: luz(elegir(tonos.map(hex), id), 0.6 + cara * 0.5 + nube(u, v, 5, 5, 3, 85) * 0.15), rugoso: 0.95 };
 });
@@ -81,7 +81,6 @@ const tablones = (oscuro: string, claro: string, contraste: number) => crear(1.1
 
 const piedras = ['#9c9080', '#857a6c', '#aa9c86', '#766e64', '#94866f', '#8a8178'].map(hex);
 const ladrillos = ['#93614b', '#a27159', '#7f5241', '#a98268', '#735044', '#98694f'].map(hex);
-const gris = ['#8d8880', '#7c7871', '#999287', '#86807a', '#a19a8d'].map(hex);
 
 const recetas: Record<string, Receta> = {
   // Muro de piedra de campo.
@@ -91,14 +90,6 @@ const recetas: Record<string, Receta> = {
     const grano = nube(u, v, 24, 24, 4, 21), cara = suave(0.04, 0.26, borde);
     const c = luz(mezcla(elegir(piedras, id), hex('#b3a07c'), nube(u, v, 5, 5, 3, 31) * 0.4), 0.62 + grano * 0.72);
     return { alto: cara * (0.8 + id * 0.5) + grano * 0.35, color: mezcla(luz(hex('#8b7d68'), 0.6 + grano * 0.5), c, cara), rugoso: 0.92 };
-  }),
-  // Lajas del suelo.
-  lajas: crear(2.8, 3.2, false, (u, v) => {
-    const du = (nube(u, v, 8, 8, 3, 6) - 0.5) * 0.04;
-    const { borde, id } = celdas(u + du, v + du, 8, 8, 41);
-    const grano = nube(u, v, 20, 20, 5, 43), cara = suave(0.035, 0.1, borde);
-    const junta = mezcla(hex('#5c5a3c'), hex('#6f6550'), grano);
-    return { alto: cara * (0.7 + id * 0.15) + grano * 0.22, color: mezcla(junta, luz(elegir(gris, id), 0.68 + grano * 0.62), cara), rugoso: 0.95 - cara * 0.22 };
   }),
   ladrillo: crear(1, 3.6, false, (u, v) => {
     const t = (nube(u, v, 16, 16, 3, 8) - 0.5) * 0.012;
@@ -117,24 +108,6 @@ const recetas: Record<string, Receta> = {
     const grano = nube(u, v, 24, 24, 4, 27), mancha = nube(u, v, 5, 5, 3, 29);
     const c = mezcla(hex('#84583f'), hex('#a9826a'), azar(cx, cy, 33) * 0.55 + mancha * 0.45);
     return { alto: cara + grano * 0.15, color: mezcla(hex('#8d7f6c'), luz(c, 0.72 + grano * 0.45), cara), rugoso: 0.9 - cara * (0.15 + mancha * 0.25) };
-  }),
-  // Adobe encalado.
-  adobe: crear(2.2, 5, false, (u, v) => {
-    const paleta = nube(u, v, 5, 9, 4, 51), grano = nube(u, v, 50, 50, 3, 53), mancha = nube(u, v, 3, 3, 4, 57);
-    return { alto: paleta * 1.2 + grano * 0.22, color: luz(mezcla(hex('#e6d8bf'), hex('#c9b08a'), suave(0.45, 0.75, mancha)), 0.86 + grano * 0.2), rugoso: 0.95 };
-  }),
-  // Tablas de terraza, con separación.
-  tablas: crear(1.12, 5, false, (u, v) => {
-    const n = Math.floor(v * 8), y = v * 8 - n;
-    const cara = suave(0.015, 0.06, Math.min(y, 1 - y)), tono = azar(n, 3, 61);
-    const veta = nube(u + tono, v, 3, 110, 2, 63), nudo = nube(u + tono, v, 4, 24, 3, 65);
-    const c = luz(mezcla(hex('#6d4d34'), hex('#a88460'), veta * 0.6 + nudo * 0.4), 0.78 + tono * 0.36);
-    return { alto: cara * 1.4 + veta * 0.35, color: luz(c, 0.18 + cara * 0.82), rugoso: 0.72 + veta * 0.2 };
-  }),
-  gravilla: crear(1.3, 4, false, (u, v) => {
-    const { borde, id } = celdas(u + (nube(u, v, 20, 20, 2, 83) - 0.5) * 0.03, v, 62, 62, 81);
-    const cara = suave(0, 0.45, borde);
-    return { alto: cara, color: luz(elegir(piedras, id), 0.55 + cara * 0.6 + nube(u, v, 5, 5, 3, 85) * 0.35), rugoso: 0.95 };
   }),
   pasto: crear(3, 3, false, (u, v) => {
     const a = nube(u, v, 6, 6, 5, 91), b = nube(u, v, 60, 60, 2, 93);
@@ -176,32 +149,23 @@ const recetas: Record<string, Receta> = {
     const a = nube(u, v, 5, 5, 4, 141), b = nube(u, v, 70, 70, 2, 143);
     return { alto: b, color: luz(mezcla(hex('#48602a'), hex('#6a8038'), a), 0.62 + b * 0.62), rugoso: 1 };
   }),
-  // --- Clásico
-  estucoCrema: estuco('#e6d4b0'),
-  damero: crear(1, 1, false, (u, v) => {
-    const a = (u + v) * 2, b = (u - v) * 2, x = a - Math.floor(a), y = b - Math.floor(b);
-    const par = resto(Math.floor(a) + Math.floor(b), 2), cara = suave(0.006, 0.016, Math.min(x, 1 - x, y, 1 - y));
-    const vena = suave(0.045, 0, Math.abs(nube(u, v, 5, 5, 5, 151 + par) - 0.5));
-    const c = par ? mezcla(hex('#d9cfbd'), hex('#b5a78f'), vena * 0.6) : mezcla(hex('#4d4e4b'), hex('#8c8b85'), vena * 0.45);
-    return { alto: cara, color: mezcla(hex('#8f8674'), c, cara), rugoso: 0.36 + (1 - cara) * 0.5 };
+  // Piscina: mosaico con los reflejos del sol en el fondo, y agua con ondas suaves.
+  mosaico: crear(2, 0.8, false, (u, v) => {
+    // Las líneas van onduladas: así se ve un fondo a través del agua.
+    const x = u * 40 + (nube(u, v, 7, 7, 2, 157) - 0.5) * 2.6, y = v * 40 + (nube(u, v, 7, 7, 2, 159) - 0.5) * 2.6;
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    const cara = 0.45 + 0.55 * suave(0.03, 0.1, Math.min(fx, 1 - fx, fy, 1 - fy));
+    const tono = mezcla(hex('#4fa3ad'), hex('#86cdd0'), azar(resto(ix, 40), resto(iy, 40), 151));
+    const doblez = (nube(u, v, 4, 4, 2, 153) - 0.5) * 0.3;
+    const red = 1 - suave(0, 0.16, celdas(u + doblez, v + doblez, 6, 6, 155).borde);
+    return { alto: cara, color: luz(mezcla(hex('#a9c9c8'), tono, cara), 0.88 + red * 0.26).map((c) => Math.min(255, c)) as Color, rugoso: 0.35 };
   }),
-  caliza: crear(1.8, 1.8, false, (u, v) => {
-    const fila = Math.floor(v * 6), y = v * 6 - fila, x0 = u * 2 + (fila % 2 ? 0.5 : 0) , col = Math.floor(x0), x = x0 - col;
-    const id = azar(resto(col, 2), fila, 161), cara = suave(0.004, 0.014, Math.min(Math.min(x, 1 - x) * 1.0, Math.min(y, 1 - y) * 0.4));
-    const grano = nube(u, v, 40, 40, 4, 163), nubes = nube(u, v, 6, 6, 4, 165);
-    const c = luz(mezcla(hex('#c9b896'), hex('#dfd2b8'), id * 0.5 + nubes * 0.5), 0.85 + grano * 0.24);
-    return { alto: cara + grano * 0.2, color: mezcla(hex('#9d8f76'), c, cara), rugoso: 0.86 };
-  }),
-  marmol: crear(1.6, 0.3, false, (u, v) => {
-    const d = nube(u, v, 4, 4, 4, 171) * 0.5, vena = suave(0.03, 0, Math.abs(nube(u + d, v, 3, 5, 5, 173) - 0.5));
-    return { alto: 0, color: mezcla(hex('#e6e2da'), hex('#8f8e8c'), vena * 0.55 + nube(u, v, 3, 3, 3, 175) * 0.15), rugoso: 0.24 };
-  }),
-  pizarra: crear(1.2, 4, false, (u, v) => {
-    const fila = Math.floor(v * 8), y = v * 8 - fila, x0 = u * 6 + (fila % 2 ? 0.5 : 0), col = Math.floor(x0), x = x0 - col;
-    const id = azar(resto(col, 6), fila, 181), cara = suave(0.01, 0.04, Math.min(x, 1 - x)) * suave(0, 0.06, y);
-    const grano = nube(u, v, 30, 30, 3, 183);
-    return { alto: cara * (1 - y * 0.5) + grano * 0.15, color: luz(mezcla(hex('#4b525a'), hex('#747a80'), id), (0.4 + cara * 0.6) * (0.8 + grano * 0.4)), rugoso: 0.72 };
-  }),
+  agua: crear(2.6, 1.1, false, (u, v) => ({
+    alto: nube(u, v, 5, 8, 2, 161) * 2 + nube(u, v, 13, 18, 2, 163) * 0.7, color: [22, 128, 156], rugoso: 0.05,
+  })),
+  // --- Rústico
+  maicillo: guijarros(['#c9a873', '#b8955f', '#d6b987', '#a98a58', '#c2a27a'], 0.8),
+  huevillo: guijarros(['#8f8b84', '#a6a097', '#77746f', '#b5aa99', '#8a7f72'], 4.6),
 };
 
 export const medidas = (nombre: string) => recetas[nombre];

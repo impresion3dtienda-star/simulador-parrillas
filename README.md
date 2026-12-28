@@ -8,7 +8,7 @@ Publicado en https://impresion3dtienda-star.github.io/simulador-parrillas/ (para
 
 Las parrillas son **a carbón** (no a leña). El modelo sigue las fotos reales de `modelos/fotos/`: empotrada en obra, con manivela y cadenas. Hay tres modelos: empotrada, móvil con ruedas (60 × 50 cm, medidas por confirmar) y circular Origen 360 (110 cm, 4 sectores; en `src/productos/parrilla360/`).
 
-Hay tres ambientes para elegir (`src/productos/parrilla/escenarios/`): rústico (`terreno.ts`, con `quincho`, `patio` y `fogon`), moderno (`moderno.ts`) y clásico (`clasico.ts`). En todos, las tres parrillas comparten el terreno y ocupan el mismo lugar (`lugares.ts`): la empotrada bajo techo, la móvil y la circular al aire libre. Para sumar otro ambiente se agrega a `ambientes.ts`; se arma recién al elegirlo. Los materiales, plantas y cielo se dibujan por código en `src/comun/escena/`. Solo se redibuja cuando algo cambia, y en equipos lentos la calidad baja sola.
+Hay dos ambientes para elegir (`src/productos/parrilla/escenarios/`): rústico (`rustico.ts`, campo chileno) y moderno (`moderno.ts`). En ambos, las tres parrillas comparten el terreno y ocupan el mismo lugar (`lugares.ts`): la empotrada bajo techo, la móvil y la circular al aire libre. Para sumar otro ambiente se agrega a `ambientes.ts`; se arma recién al elegirlo. Los materiales, plantas y cielo se dibujan por código en `src/comun/escena/`. Solo se redibuja cuando algo cambia, y en equipos lentos la calidad baja sola.
 
 Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts` (ahí está también el número de WhatsApp). La cotización se envía como texto por WhatsApp; el PDF se descarga con su propio botón.
 

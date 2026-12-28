@@ -204,9 +204,10 @@ export function crearEscena(
     if (v === 'panorama') {
       // Se aleja lo justo para que entren las tres a lo ancho.
       const mitad = Math.tan((camara.fov * Math.PI) / 360) * camara.aspect;
-      const mira = new THREE.Vector3(0.4, 0.45, 1.9);
-      const lejos = Math.min(Math.max(6.7 / mitad + 1, 12.5), 28);
-      return { mira, desde: new THREE.Vector3(0.02, 0.33, 0.94).normalize().multiplyScalar(lejos).add(mira) };
+      const { direccion, mira: hacia } = actual.terreno.panorama ?? { direccion: [0.02, 0.33, 0.94], mira: [0.4, 0.45, 1.9] };
+      const mira = new THREE.Vector3(...hacia);
+      const lejos = Math.min(Math.max(6.7 / mitad + 1, 12.5), 46);
+      return { mira, desde: new THREE.Vector3(...direccion).normalize().multiplyScalar(lejos).add(mira) };
     }
     const direccion: Trio = v === 'frente' ? [0, 0.2, 1] : v === 'arriba' ? [0, 1, 0.12] : retrato.direccion;
     const mira = new THREE.Vector3(...retrato.mira).applyAxisAngle(eje, giro).add(new THREE.Vector3(lugar[0], 0, lugar[1]));
@@ -230,6 +231,11 @@ export function crearEscena(
     const { mira, desde } = encuadrar(v);
     controles.minAzimuthAngle = -Infinity;
     controles.maxAzimuthAngle = Infinity;
+    const lejos = desde.distanceTo(mira), extra = Math.max(0, lejos - 28);
+    controles.maxDistance = Math.max(30, lejos);
+    // Si la cámara se aleja mucho, la bruma se corre con ella.
+    actual.niebla.near = 34 + extra;
+    actual.niebla.far = 95 + extra;
     objetivo.copy(mira);
     destino = desde;
     if (deUna) {
@@ -401,7 +407,10 @@ export function crearEscena(
     },
     verDesde: (v: Vista) => mover(v),
     cambiarAmbiente(id: string) {
-      preparar(() => ponerAmbiente(ambientes.find((a) => a.id === id)!));
+      preparar(() => {
+        ponerAmbiente(ambientes.find((a) => a.id === id)!);
+        if (vista === 'panorama' && !movida) mover(vista, true);
+      });
     },
     mostrarSoporte(si: boolean) {
       conSoporte = si;

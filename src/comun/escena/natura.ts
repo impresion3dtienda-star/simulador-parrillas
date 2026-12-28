@@ -212,13 +212,6 @@ export function podada(forma: THREE.BufferGeometry, cantidad: number, semilla: n
 }
 export const seto = (x: number, piso: number, z: number, ancho: number, alto: number, fondo: number, semilla: number, giro = 0) =>
   podada(new THREE.BoxGeometry(ancho, alto, fondo).rotateY(giro).translate(x, piso + alto / 2, z), (ancho * fondo + 2 * alto * (ancho + fondo)) * 900, semilla);
-export const bola = (x: number, y: number, z: number, r: number, semilla: number) =>
-  podada(new THREE.SphereGeometry(r, 24, 18).translate(x, y + r * 0.92, z), 900 + r * r * 9000, semilla, 0.036);
-export const cipres = (x: number, piso: number, z: number, alto: number, semilla: number) => {
-  const perfil = [[0.02, 0], [0.09, 0.04], [0.125, 0.18], [0.12, 0.4], [0.09, 0.66], [0.045, 0.88], [0.002, 1]];
-  return podada(new THREE.LatheGeometry(perfil.map(([a, b]) => new THREE.Vector2(a * alto, b * alto)), 18).translate(x, piso, z),
-    4200, semilla, 0.13, ['#3c5230', '#4a6138', '#2f4427', '#566c40']);
-};
 // Agave: roseta de hojas gruesas.
 export function agave(x: number, y: number, z: number, radio: number, semilla: number) {
   const r = sorteo(semilla), n = 46, t = new THREE.Object3D(), color = new THREE.Color();
@@ -247,3 +240,44 @@ export const rosal = (x: number, piso: number, z: number, radio: number, semilla
   g.add(follaje(flores, 900, 0.035, tonos, semilla));
   return g;
 };
+
+// Álamo: columna alta y angosta, típica de los caminos del valle central.
+export function alamo(x: number, piso: number, z: number, alto: number, semilla: number) {
+  const r = sorteo(semilla), ancho = 0.9 + r() * 0.25;
+  const perfil = [[0.012, 0], [0.014, 0.09], [0.05, 0.13], [0.078, 0.32], [0.082, 0.55], [0.06, 0.8], [0.028, 0.94], [0.002, 1]];
+  return podada(new THREE.LatheGeometry(perfil.map(([a, b]) => new THREE.Vector2(a * alto * ancho, b * alto)), 12).translate(x, piso, z),
+    2300, semilla, 0.26, ['#7d9440', '#93a64c', '#667d34', '#a9ad52']);
+}
+
+// Palma chilena: tronco gris y grueso, copa de hojas largas.
+export function palma(x: number, piso: number, z: number, alto: number, semilla: number) {
+  const g = new THREE.Group(), r = sorteo(semilla), t = new THREE.Object3D(), color = new THREE.Color();
+  const perfil = [[0.085, 0], [0.09, 0.2], [0.092, 0.5], [0.07, 0.8], [0.045, 1], [0, 1.02]];
+  const tronco = new THREE.Mesh(new THREE.LatheGeometry(perfil.map(([a, b]) => new THREE.Vector2(a * alto, b * alto)), 22).translate(x, piso, z),
+    new THREE.MeshStandardMaterial({ color: '#8b8378', roughness: 0.95 }));
+  tronco.castShadow = tronco.receiveShadow = true;
+  const hojas = 46, foliolos = Math.round(56 * parte), m = new THREE.InstancedMesh(formaHoja, verde, hojas * foliolos);
+  const p = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i < hojas; i++) {
+    const a = i * 2.4, alza = 1.25 - (i / hojas) * 1.75, largo = alto * (0.42 + r() * 0.1);
+    const punto = (k: number, v: THREE.Vector3) => v.set(
+      x + Math.cos(a) * Math.cos(alza) * largo * k, piso + alto * 1.01 + Math.sin(alza) * largo * k - k * k * largo * 0.42, z + Math.sin(a) * Math.cos(alza) * largo * k);
+    for (let j = 0; j < foliolos; j++) {
+      const k = 0.1 + (j / foliolos) * 0.9, lado = j % 2 ? 1 : -1;
+      punto(k, p);
+      punto(k + 0.1, q);
+      const dx = q.x - p.x, dz = q.z - p.z, n = Math.hypot(dx, dz) || 1;
+      t.position.copy(p);
+      t.lookAt(q.x + (lado * -dz / n) * 0.35, q.y - 0.06, q.z + (lado * dx / n) * 0.35);
+      const l = alto * 0.1 * (1.15 - k * 0.6);
+      t.scale.set(l * 0.22 / Math.sqrt(parte), l, l);
+      t.updateMatrix();
+      m.setMatrixAt(i * foliolos + j, t.matrix);
+      m.setColorAt(i * foliolos + j, color.set(i % 3 ? '#6f8a45' : '#87994f').multiplyScalar(0.65 + r() * 0.4));
+    }
+  }
+  m.castShadow = m.receiveShadow = true;
+  m.frustumCulled = false;
+  g.add(tronco, m);
+  return g;
+}
