@@ -4,6 +4,8 @@ Borrador para revisar. Hechas las etapas 1 y 2: vista 3D y panel en pestañas (P
 
 Para probarlo en el computador: `npm run dev` y abrir http://localhost:5173
 
+Publicado en https://impresion3dtienda-star.github.io/simulador-parrillas/ (para actualizar: `npm run publicar`).
+
 Las parrillas son **a carbón** (no a leña). El modelo sigue las fotos reales de `modelos/fotos/`: empotrada en obra, con manivela y cadenas. Hay dos modelos: empotrada y móvil con ruedas (60 × 50 cm, medidas por confirmar).
 
 Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts` (ahí está también el número de WhatsApp). La cotización se envía como texto por WhatsApp; el PDF se descarga con su propio botón.

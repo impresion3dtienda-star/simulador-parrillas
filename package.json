@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "publicar": "node publicar.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",
