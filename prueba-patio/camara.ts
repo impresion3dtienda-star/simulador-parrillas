@@ -255,22 +255,26 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   oir($('poner'), 'click', () => poner(true));
   oir($('mover'), 'click', () => { soltarImagen(); poner(false); });
 
-  // Borrar lo que ya hay en el lugar: se trabaja sobre la imagen congelada.
-  const borrador = crearBorrador(caja, $<HTMLCanvasElement>('fondo'), $<HTMLCanvasElement>('trazo'), fin.signal, (hay) => {
-    $<HTMLButtonElement>('borrar-listo').disabled = !hay;
-  });
+  // Quitar lo que ya hay en el lugar: se trabaja sobre la imagen congelada.
+  // Primero se pinta; después se ve el resultado y se corrigen las líneas de pared y piso.
+  const listo = $<HTMLButtonElement>('borrar-listo'), cancelar = $<HTMLButtonElement>('borrar-no'), dos = $<HTMLButtonElement>('borrar-lineas');
+  let revisando = false, estabaCongelada = false;
+  const borrador = crearBorrador(caja, $<HTMLCanvasElement>('fondo'), $<HTMLCanvasElement>('trazo'), fin.signal,
+    (hay) => { listo.disabled = !hay; }, () => void rehacer());
   function soltarImagen() {
     congelada = false;
     caja.classList.remove('congelada');
   }
-  soltarImagen();
-  let estabaCongelada = false;
   function pintar(si: boolean) {
     borrando = si;
+    revisando = false;
     caja.classList.toggle('borrando', si);
+    caja.classList.remove('revisando');
+    listo.textContent = 'Borrar';
     producto.visible = !si;
     if (si) indicar('Pinta con el dedo lo que quieres quitar, o enciérralo en un círculo');
   }
+  soltarImagen();
   pintar(false);
   const empezar = () => {
     if (!video.videoWidth || !hayMovimiento) return;
@@ -284,34 +288,53 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     borrador.limpiar();
     pintar(true);
   };
+  async function rehacer() {
+    listo.disabled = cancelar.disabled = dos.disabled = true;
+    indicar('Borrando…');
+    try {
+      await borrador.borrar();
+      if (fin.signal.aborted) return;
+      dos.textContent = borrador.cuantas() > 1 ? 'Usar una sola línea' : 'Agregar otra línea';
+      indicar(borrador.cuantas() > 1
+        ? 'Mueve las líneas: la de arriba, donde termina la pared; la de abajo, donde cambia el piso'
+        : 'Mueve la línea hasta donde termina la pared');
+      listo.disabled = false;
+    } catch (error) {
+      if (fin.signal.aborted) return;
+      console.error(error);
+      indicar('No se pudo borrar. Toca Cancelar y prueba de nuevo.');
+    }
+    cancelar.disabled = dos.disabled = false;
+  }
   oir($('borrar'), 'click', empezar);
   oir($('borrar-mas'), 'click', empezar);
-  oir($('borrar-no'), 'click', () => {
+  oir(dos, 'click', () => {
+    borrador.cambiarLineas();
+    void rehacer();
+  });
+  oir(cancelar, 'click', () => {
+    borrador.deshacer();
     if (!estabaCongelada) soltarImagen();
     pintar(false);
     poner(puesta);
   });
-  oir($('borrar-listo'), 'click', async () => {
-    const botones = [$<HTMLButtonElement>('borrar-listo'), $<HTMLButtonElement>('borrar-no')];
-    for (const b of botones) b.disabled = true;
-    indicar('Borrando…');
-    try {
-      const base = await borrador.borrar();
-      // La parrilla nueva queda donde estaba lo borrado.
-      const p = base && !puesta && enPiso(base.x * 2 - 1, 1 - base.y * 2);
-      if (p) {
-        const nuevo = acercar(p.multiplyScalar(1 + medida.z / 2 / Math.hypot(p.x, p.z)));
-        if (nuevo) producto.position.copy(nuevo);
-        producto.rotation.y = Math.atan2(-producto.position.x, -producto.position.z);
-      }
-      pintar(false);
-      poner(true);
-    } catch (error) {
-      if (fin.signal.aborted) return;
-      console.error(error);
-      indicar('No se pudo borrar. Prueba de nuevo.');
+  oir(listo, 'click', () => {
+    if (!revisando) {
+      revisando = true;
+      caja.classList.add('revisando');
+      listo.textContent = 'Listo';
+      borrador.preparar();
+      return void rehacer();
     }
-    botones[1].disabled = false;
+    // La parrilla nueva queda donde estaba lo borrado.
+    const base = borrador.lugar(), p = base && !puesta && enPiso(base.x * 2 - 1, 1 - base.y * 2);
+    if (p) {
+      const nuevo = acercar(p.multiplyScalar(1 + medida.z / 2 / Math.hypot(p.x, p.z)));
+      if (nuevo) producto.position.copy(nuevo);
+      producto.rotation.y = Math.atan2(-producto.position.x, -producto.position.z);
+    }
+    pintar(false);
+    poner(true);
   });
   oir($('foto'), 'click', async () => {
     const dibujo = document.createElement('canvas');
