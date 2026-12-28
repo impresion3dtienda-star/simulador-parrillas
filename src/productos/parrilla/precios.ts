@@ -2,26 +2,26 @@
 // La página es pública: poner solo precios de venta, nunca costos.
 export const precios: Record<string, number> = {
   // Base de cada modelo
-  'Q-012': 180000, // Empotrada en ladrillo: solo bastidor
-  'Q-001': 450000, // Empotrada con bandeja: bandeja, bastidor y patas
-  'M-001': 320000, // Móvil: cuerpo con patas y ruedas
+  'Q-012': 165000, // Empotrada en ladrillo: solo bastidor
+  'Q-001': 385000, // Empotrada con bandeja: bandeja, bastidor y patas
+  'M-001': 297000, // Móvil: cuerpo con patas y ruedas
   'C-001': 690000, // Circular 360: brasero, pedestal y ruedas
 
   // Piezas de cada espacio
-  'Q-002': 45000, // Rejilla de varillas redondas
-  'Q-003': 65000, // Rejilla de perfiles en V
-  'Q-004': 18000, // Canaleta (va con cada rejilla en V)
-  'Q-008': 120000, // Rodillos giratorios
-  'Q-009': 55000, // Canastillo
-  'Q-010': 60000, // Plancha lisa
+  'Q-002': 49500, // Rejilla de varillas redondas
+  'Q-003': 71500, // Rejilla de perfiles en V
+  'Q-004': 11000, // Canaleta (va con cada rejilla en V)
+  'Q-008': 132000, // Rodillos giratorios
+  'Q-009': 60500, // Canastillo
+  'Q-010': 66000, // Plancha lisa
 
   // Accesorios
-  'Q-005': 140000, // Elevador con manivela
-  'Q-005B': 140000, // El mismo, para la bandeja
-  'Q-006': 280000, // Campana
-  'Q-007': 190000, // Espiedo motorizado
-  'Q-011': 70000, // Mesón de madera
-  'Q-011B': 70000, // El mismo, con patas
+  'Q-005': 132000, // Elevador con manivela
+  'Q-005B': 132000, // El mismo, para la bandeja
+  'Q-006': 209000, // Campana
+  'Q-007': 132000, // Espiedo motorizado
+  'Q-011': 77000, // Mesón de madera
+  'Q-011B': 77000, // El mismo, con patas
 
   // Circular 360: sectores
   'C-006': 75000, // Rejilla radial
