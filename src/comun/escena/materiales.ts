@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { superficie } from './superficies';
 
 function lienzo(ancho: number, alto: number, pintar: (c: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
@@ -58,49 +59,19 @@ cepillado.colorSpace = THREE.NoColorSpace;
 const estandar = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
 
 export const material = {
-  inox: estandar({ color: '#d9dcde', metalness: 1, roughness: 0.55, roughnessMap: cepillado }),
+  inox: estandar({ color: '#d9dcde', metalness: 1, roughness: 0.62, roughnessMap: cepillado }),
   inoxOscuro: estandar({ color: '#8b9093', metalness: 1, roughness: 0.4 }),
-  grafito: estandar({ color: '#26282a', metalness: 0.55, roughness: 0.52 }),
+  grafito: estandar({ color: '#3a3d40', metalness: 0.45, roughness: 0.5 }),
   fierro: estandar({ color: '#55585a', metalness: 0.85, roughness: 0.38 }),
   negro: estandar({ color: '#131415', metalness: 0.2, roughness: 0.6 }),
   madera: estandar({ map: vetas, roughness: 0.55 }),
   refractario: estandar({ map: refractarioTextura, roughness: 0.95 }),
   junta: estandar({ color: '#4a4038', roughness: 1 }),
   carbon: estandar({ color: '#1b1917', roughness: 0.95 }),
-  brasa: estandar({ color: '#2a0d04', emissive: '#ff4a0a', emissiveIntensity: 1.6, roughness: 1 }),
-  brasaSuave: estandar({ color: '#1f0c06', emissive: '#c42a04', emissiveIntensity: 0.8, roughness: 1 }),
+  brasa: estandar({ color: '#2a0d04', emissive: '#ff4a0a', emissiveIntensity: 3.2, roughness: 1 }),
+  brasaSuave: estandar({ color: '#1f0c06', emissive: '#c42a04', emissiveIntensity: 1.3, roughness: 1 }),
   cuerda: estandar({ color: '#d9c7a0', roughness: 0.85 }),
   blanco: estandar({ color: '#e9e6df', roughness: 0.7 }),
   obra: estandar({ color: '#e0d6c2', roughness: 0.92 }),
-  carne: estandar({ color: '#7d3b22', roughness: 0.6 }),
+  carne: superficie.carne(),
 };
-
-export const texturaLadrillo = () =>
-  lienzo(512, 512, (c) => {
-    c.fillStyle = '#6f6760';
-    c.fillRect(0, 0, 512, 512);
-    const tonos = ['#6a4133', '#734738', '#5f3a2f', '#7a4d3c'];
-    for (let fila = 0; fila < 8; fila++)
-      for (let col = -1; col < 4; col++) {
-        c.fillStyle = tonos[(fila * 3 + col + 4) % 4];
-        c.fillRect(col * 128 + (fila % 2) * 64 + 3, fila * 64 + 3, 122, 58);
-      }
-    granos(c, 512, 6000, 0.1);
-  });
-
-// Muro de porcelanato tipo madera.
-export const texturaPorcelanato = () =>
-  lienzo(512, 512, (c) => {
-    const tonos = ['#a08a70', '#8f7a62', '#ab967b', '#97836c'];
-    for (let fila = 0; fila < 4; fila++)
-      for (let col = -1; col < 2; col++) {
-        const x = col * 340 + (fila % 2) * 170;
-        c.fillStyle = tonos[(fila + col + 4) % 4];
-        c.fillRect(x + 1, fila * 128 + 1, 338, 126);
-        for (let i = 0; i < 40; i++) {
-          c.fillStyle = `rgba(${i % 2 ? '70,52,36' : '220,205,180'},0.18)`;
-          const n = fila * 100 + col * 10 + i;
-          c.fillRect(x + azar(n) * 240, fila * 128 + azar(n + 1) * 124, 40 + azar(n + 2) * 120, 1 + azar(n + 3) * 3);
-        }
-      }
-  });

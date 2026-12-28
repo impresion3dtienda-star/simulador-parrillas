@@ -1,10 +1,11 @@
 import './estilos.css';
 import { crearEscena } from './comun/escena/escena';
 import { crearMiniaturas } from './comun/escena/miniaturas';
-import { crearBarraVista, crearPanel } from './comun/interfaz/panel';
+import { crearBarraVista, crearPanel, crearSelector } from './comun/interfaz/panel';
 import type { Pieza, Punto } from './comun/pieza';
-import { contenidoEspacio, opciones } from './productos/parrilla/parrilla';
+import { contenidoEspacio } from './productos/parrilla/parrilla';
 import { modelos, type Modelo } from './productos/parrilla/modelos';
+import { ambientes } from './productos/parrilla/escenarios/ambientes';
 import { precios, whatsapp } from './productos/parrilla/precios';
 import { mensajeWhatsapp, type Cotizacion } from './comun/cotizador/cotizador';
 
@@ -13,10 +14,10 @@ const estado = $('estado');
 const AYUDA = 'Arrastra para girar · rueda o pellizco para acercar · toca una parrilla o un espacio';
 const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-modelo]')];
 
-// Las dos parrillas están a la vista; cada una tiene su panel y recuerda su selección.
+// Las tres comparten el terreno; cada una tiene su panel y recuerda su selección.
 const paneles = new Map<string, { hoja: HTMLElement; panel: ReturnType<typeof crearPanel> }>();
 
-const escena = crearEscena($('vista'), modelos, (id, espacio) => {
+const escena = crearEscena($('vista'), modelos, ambientes, (id, espacio) => {
   activar(id);
   if (espacio !== undefined) paneles.get(id)?.panel.elegir(espacio);
 });
@@ -52,21 +53,23 @@ async function cotizar(c: Cotizacion, enviar: boolean) {
 // Cada lugar (espacio o accesorio) recuerda lo dibujado.
 const dibujado = new Map<string, ReturnType<typeof escena.agregar>[]>();
 
-function dibujar(id: string, lugar: string, piezas: Pieza[], posicion: (p: Pieza) => Punto) {
+function dibujar(
+  id: string, lugar: string, piezas: Pieza[], posicion: (p: Pieza) => Punto, giro = 0,
+) {
   const clave = `${id}/${lugar}`;
   dibujado.get(clave)?.forEach(escena.quitar);
-  dibujado.set(clave, piezas.map((p) => escena.agregar(id, p, posicion(p))));
+  dibujado.set(clave, piezas.map((p) => escena.agregar(id, p, posicion(p), giro)));
 }
 
 const posicionFija = (p: Pieza): Punto => (p.encaje.tipo === 'fija' ? p.encaje.posicion : [0, 0, 0]);
 
 function preparar(modelo: Modelo) {
-  const { id, base, accesorios, espacios } = modelo;
+  const { id, base, opciones, accesorios, espacios, giros } = modelo;
   const hoja = document.createElement('div');
   $('catalogo').append(hoja);
 
   const ponerEnEspacio = (i: number, pieza: Pieza | undefined) => {
-    dibujar(id, `espacio-${i}`, contenidoEspacio(pieza), () => espacios[i]);
+    dibujar(id, `espacio-${i}`, contenidoEspacio(pieza), () => espacios[i], giros?.[i]);
     estado.textContent = pieza?.incluye ? 'Incluye canaleta recolectora de grasa' : AYUDA;
   };
   const alternar = (pieza: Pieza, activo: boolean) => {
@@ -98,21 +101,27 @@ function preparar(modelo: Modelo) {
     alElegirEspacio: (i) => escena.marcar(id, i),
   });
   paneles.set(id, { hoja, panel });
-  return accesorios;
+  return [...opciones, ...accesorios];
 }
 
 try {
-  const accesorios = modelos.flatMap(preparar);
+  // Sin repetidas: las dos rectangulares comparten piezas.
+  const todas = [...new Set(modelos.flatMap(preparar))];
   for (const boton of botones) boton.addEventListener('click', () => activar(boton.dataset.modelo!));
   activar(modelos[0].id);
 
   crearBarraVista($('barra'), escena.verDesde, [
-    ['Ambiente', true, escena.mostrarQuincho],
+    ['Ambiente', true, (si) => {
+      $('ambientes').hidden = !si;
+      escena.mostrarAmbiente(si);
+    }],
     ['Medidas', false, escena.mostrarMedidas],
   ]);
 
+  crearSelector($('ambientes'), ambientes, escena.cambiarAmbiente);
+
   estado.textContent = AYUDA;
-  crearMiniaturas([...opciones, ...accesorios], (pieza, url) =>
+  crearMiniaturas(todas, (pieza, url) =>
     paneles.forEach(({ panel }) => panel.ponerImagen(pieza, url)),
   );
 } catch (error) {

@@ -188,7 +188,7 @@ export function crearBarraVista(
   vistas: (v: Vista) => void,
   interruptores: [string, boolean, (si: boolean) => void][],
 ) {
-  const nombres: [Vista, string][] = [['perspectiva', '3D'], ['frente', 'Frente'], ['arriba', 'Arriba'], ['terraza', 'Terraza']];
+  const nombres: [Vista, string][] = [['perspectiva', '3D'], ['frente', 'Frente'], ['arriba', 'Arriba'], ['panorama', 'Panorama']];
   for (const [vista, nombre] of nombres) {
     const boton = crear('button', '', nombre);
     boton.addEventListener('click', () => vistas(vista));
@@ -205,4 +205,19 @@ export function crearBarraVista(
     });
     contenedor.append(boton);
   }
+}
+
+// Botones donde solo uno queda elegido; parte en el primero.
+export function crearSelector(contenedor: HTMLElement, opciones: { id: string; nombre: string }[], alElegir: (id: string) => void) {
+  const botones = opciones.map(({ id, nombre }, i) => {
+    const boton = crear('button', '', nombre);
+    boton.setAttribute('aria-pressed', String(i === 0));
+    boton.addEventListener('click', () => {
+      if (boton.getAttribute('aria-pressed') === 'true') return;
+      for (const b of botones) b.setAttribute('aria-pressed', String(b === boton));
+      alElegir(id);
+    });
+    return boton;
+  });
+  contenedor.append(...botones);
 }
