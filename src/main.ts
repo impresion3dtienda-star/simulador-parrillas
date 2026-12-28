@@ -38,10 +38,11 @@ function avisarError(error: unknown) {
 const generador = import('./comun/cotizador/pdf');
 
 async function cotizar(c: Cotizacion, enviar: boolean) {
+  // Un enlace de WhatsApp solo lleva texto; el PDF va por su propio botón.
+  if (enviar) return void window.open(mensajeWhatsapp(whatsapp, c), '_blank', 'noopener');
   try {
     const { crearPdf } = await generador;
     crearPdf('Origen Quincho · Cotización', c, escena.foto()).save('cotizacion-parrilla.pdf');
-    if (enviar) window.open(mensajeWhatsapp(whatsapp, c), '_blank', 'noopener');
   } catch (error) {
     console.error(error);
     estado.textContent = 'No se pudo crear la cotización';

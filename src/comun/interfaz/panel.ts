@@ -80,7 +80,6 @@ export function crearPanel(o: Opciones) {
     boton.addEventListener('click', () => o.alCotizar(cotizacion, enviar));
     acciones.append(boton);
   }
-  acciones.append(crear('small', '', 'Al enviar, se descarga el PDF: adjúntalo en el chat.'));
   resumen.append(acciones);
 
   const espacios = seccion(parrilla, '1 · Elige el espacio', 'espacios');

@@ -6,7 +6,7 @@ Para probarlo en el computador: `npm run dev` y abrir http://localhost:5173
 
 Las parrillas son **a carbón** (no a leña). El modelo sigue las fotos reales de `modelos/fotos/`: empotrada en obra, con manivela y cadenas. Hay dos modelos: empotrada y móvil con ruedas (60 × 50 cm, medidas por confirmar).
 
-Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts` (ahí está también el número de WhatsApp). La cotización sale en PDF y se envía por WhatsApp.
+Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts` (ahí está también el número de WhatsApp). La cotización se envía como texto por WhatsApp; el PDF se descarga con su propio botón.
 
 ## Para qué sirve
 - Mostrar a los clientes cómo quedaría su asador.
@@ -26,7 +26,7 @@ Lo creamos nosotros y lo usan los clientes, desde el computador o el teléfono.
 Precio fijo del tamaño + suma de cada pieza agregada. Lo que sea a medida queda "a confirmar".
 
 ## Cotización
-Se arma un PDF con el detalle y se envía por WhatsApp. El cliente adjunta el PDF al chat (una página web no siempre puede adjuntarlo sola). Más adelante se pueden sumar otras integraciones.
+El botón de WhatsApp envía el detalle y el total como texto (un enlace no puede adjuntar archivos). El PDF se descarga aparte. Más adelante se pueden sumar otras integraciones.
 
 ## Estructura
 ```
