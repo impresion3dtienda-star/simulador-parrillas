@@ -256,23 +256,26 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   oir($('mover'), 'click', () => { soltarImagen(); poner(false); });
 
   // Quitar lo que ya hay en el lugar: se trabaja sobre la imagen congelada.
-  // Primero se pinta; después se ve el resultado y se corrigen las líneas de pared y piso.
-  const listo = $<HTMLButtonElement>('borrar-listo'), cancelar = $<HTMLButtonElement>('borrar-no'), dos = $<HTMLButtonElement>('borrar-lineas');
-  let revisando = false, estabaCongelada = false;
-  const borrador = crearBorrador(caja, $<HTMLCanvasElement>('fondo'), $<HTMLCanvasElement>('trazo'), fin.signal,
-    (hay) => { listo.disabled = !hay; }, () => void rehacer());
+  const listo = $<HTMLButtonElement>('borrar-listo'), cancelar = $<HTMLButtonElement>('borrar-no');
+  let estabaCongelada = false, pintado = false;
+  function alPintar(hay: boolean) {
+    pintado = hay;
+    // Sin nada pintado, el botón sirve para terminar, si ya se borró algo.
+    const termina = !hay && !!borrador?.lugar();
+    listo.textContent = termina ? 'Listo' : 'Borrar';
+    listo.disabled = !hay && !termina;
+  }
+  let borrador: ReturnType<typeof crearBorrador> | undefined;
+  borrador = crearBorrador(caja, $<HTMLCanvasElement>('fondo'), $<HTMLCanvasElement>('trazo'), fin.signal, alPintar);
   function soltarImagen() {
     congelada = false;
     caja.classList.remove('congelada');
   }
   function pintar(si: boolean) {
     borrando = si;
-    revisando = false;
     caja.classList.toggle('borrando', si);
-    caja.classList.remove('revisando');
-    listo.textContent = 'Borrar';
     producto.visible = !si;
-    if (si) indicar('Pinta con el dedo lo que quieres quitar, o enciérralo en un círculo');
+    if (si) indicar('Encierra con el dedo todo lo que quieres quitar, con sus patas y su sombra');
   }
   soltarImagen();
   pintar(false);
@@ -281,53 +284,40 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     estabaCongelada = congelada;
     if (!congelada) {
       camara.quaternion.copy(apunta);
-      borrador.congelar(video);
+      borrador!.congelar(video);
       congelada = true;
       caja.classList.add('congelada');
     }
-    borrador.limpiar();
+    borrador!.empezar();
     pintar(true);
+    // Se va cargando mientras la persona pinta.
+    borrador!.preparar().catch(() => {});
   };
-  async function rehacer() {
-    listo.disabled = cancelar.disabled = dos.disabled = true;
-    indicar('Borrando…');
-    try {
-      await borrador.borrar();
-      if (fin.signal.aborted) return;
-      dos.textContent = borrador.cuantas() > 1 ? 'Usar una sola línea' : 'Agregar otra línea';
-      indicar(borrador.cuantas() > 1
-        ? 'Mueve las líneas: la de arriba, donde termina la pared; la de abajo, donde cambia el piso'
-        : 'Mueve la línea hasta donde termina la pared');
-      listo.disabled = false;
-    } catch (error) {
-      if (fin.signal.aborted) return;
-      console.error(error);
-      indicar('No se pudo borrar. Toca Cancelar y prueba de nuevo.');
-    }
-    cancelar.disabled = dos.disabled = false;
-  }
   oir($('borrar'), 'click', empezar);
   oir($('borrar-mas'), 'click', empezar);
-  oir(dos, 'click', () => {
-    borrador.cambiarLineas();
-    void rehacer();
-  });
   oir(cancelar, 'click', () => {
-    borrador.deshacer();
+    borrador!.deshacer();
     if (!estabaCongelada) soltarImagen();
     pintar(false);
     poner(puesta);
   });
-  oir(listo, 'click', () => {
-    if (!revisando) {
-      revisando = true;
-      caja.classList.add('revisando');
-      listo.textContent = 'Listo';
-      borrador.preparar();
-      return void rehacer();
+  oir(listo, 'click', async () => {
+    if (pintado) {
+      listo.disabled = cancelar.disabled = true;
+      try {
+        await borrador!.borrar(indicar);
+        indicar('¿Quedó algo? Enciérralo y borra de nuevo. Si está bien, toca Listo');
+      } catch (error) {
+        if (fin.signal.aborted) return;
+        console.error(error);
+        indicar('No se pudo borrar. Revisa tu conexión y toca Borrar de nuevo.');
+        listo.disabled = false;
+      }
+      cancelar.disabled = false;
+      return;
     }
     // La parrilla nueva queda donde estaba lo borrado.
-    const base = borrador.lugar(), p = base && !puesta && enPiso(base.x * 2 - 1, 1 - base.y * 2);
+    const base = borrador!.lugar(), p = base && !puesta && enPiso(base.x * 2 - 1, 1 - base.y * 2);
     if (p) {
       const nuevo = acercar(p.multiplyScalar(1 + medida.z / 2 / Math.hypot(p.x, p.z)));
       if (nuevo) producto.position.copy(nuevo);
