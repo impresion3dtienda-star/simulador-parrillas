@@ -12,15 +12,48 @@
     <main>
       <h1>Empotrada con bandeja</h1>
       <p class="medidas">Con el mesón: 164 cm de ancho · 62 cm de fondo · 117 cm de alto</p>
+      <label class="estatura">Tu estatura
+        <select id="estatura">
+          <option value="1.5">1,50 m</option><option value="1.55">1,55 m</option><option value="1.6">1,60 m</option>
+          <option value="1.65">1,65 m</option><option value="1.7" selected>1,70 m</option><option value="1.75">1,75 m</option>
+          <option value="1.8">1,80 m</option><option value="1.85">1,85 m</option><option value="1.9">1,90 m</option>
+        </select>
+      </label>
       <button type="button" id="ver">Ver en mi patio</button>
       <p id="aviso" role="status"></p>
       <ol>
-        <li>Párate a unos 2 o 3 metros del lugar.</li>
-        <li>Apunta al piso y mueve el teléfono despacio.</li>
-        <li>Cuando aparezca la parrilla, arrástrala con un dedo y gírala con dos.</li>
+        <li>Párate a unos 2 o 3 metros del lugar, con el teléfono a la altura del pecho.</li>
+        <li>Apunta al piso y toca <b>Poner aquí</b>.</li>
+        <li>Ajústala con los botones. Puedes girar el cuerpo, pero no camines.</li>
       </ol>
-      <p class="nota">Tamaño aproximado al real. Se muestra sin campana, porque esa va colgada del muro. Página de prueba.</p>
+      <button type="button" id="sistema" hidden>Prefiero caminar alrededor</button>
+      <p class="nota">La estatura sirve para calcular el tamaño, que es aproximado: confirma con una huincha. El video no sale de tu teléfono. Se muestra sin campana, porque esa va colgada del muro. Página de prueba.</p>
     </main>
+    <div id="camara" hidden>
+      <video id="video" playsinline muted autoplay></video>
+      <div id="lienzo"></div>
+      <button type="button" id="cerrar" aria-label="Cerrar">✕</button>
+      <p id="guia" role="status"></p>
+      <div class="controles">
+        <button type="button" id="poner">Poner aquí</button>
+        <div class="ajustes">
+          <div class="cruz">
+            <button type="button" id="lejos" aria-label="Más lejos">▲</button>
+            <button type="button" id="izquierda" aria-label="A la izquierda">◀</button>
+            <button type="button" id="derecha" aria-label="A la derecha">▶</button>
+            <button type="button" id="cerca" aria-label="Más cerca">▼</button>
+          </div>
+          <div class="lado">
+            <div class="giros">
+              <button type="button" id="giro-izq" aria-label="Girar a la izquierda">⟲</button>
+              <button type="button" id="giro-der" aria-label="Girar a la derecha">⟳</button>
+            </div>
+            <button type="button" id="mover">Cambiar de lugar</button>
+            <button type="button" id="foto">Sacar foto</button>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./prueba.ts"></script>
   </body>
 </html>

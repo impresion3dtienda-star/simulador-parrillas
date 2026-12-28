@@ -92,4 +92,4 @@ TypeScript, Vite y Three.js. Publicación en GitHub Pages. Instalable en el tel�
 
 ## Prueba "Ver en mi patio" (realidad aumentada)
 
-`prueba-patio/` es una página aparte, sin enlace desde el simulador: muestra la empotrada con bandeja con la cámara del teléfono, a tamaño real. Usa el visor de Apple (`bandeja.usdz`) y el de Google (`bandeja.glb`). Los dos archivos se crean con `prueba-patio/generar.ts` a partir de las mismas piezas del simulador; si cambian las piezas, hay que generarlos de nuevo.
+`prueba-patio/` es una página aparte, sin enlace desde el simulador: muestra la empotrada con bandeja con la cámara del teléfono, a tamaño real. La cámara propia (`camara.ts`) usa la inclinación del teléfono y la estatura de la persona para ubicar el piso; el tamaño está bloqueado y hay que quedarse en el mismo lugar. Para caminar alrededor usa el visor de Apple (`bandeja.usdz`) y el de Google (`bandeja.glb`). Los dos archivos se crean con `prueba-patio/generar.ts` a partir de las mismas piezas del simulador; si cambian las piezas, hay que generarlos de nuevo.

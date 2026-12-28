@@ -2,6 +2,7 @@ import './prueba.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { abrirCamara } from './camara';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -30,15 +31,32 @@ function abrirAndroid() {
   location.href = `intent://arvr.google.com/scene-viewer/1.2?${datos.toString().replaceAll("+", "%20")}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${vuelta};end;`;
 }
 
-$('ver').addEventListener('click', () => {
-  if (esIphone) return abrirIphone();
-  if (esAndroid) return abrirAndroid();
-  const enlace = document.createElement('a');
-  enlace.href = `https://wa.me/?text=${encodeURIComponent(location.origin + location.pathname)}`;
-  enlace.target = '_blank';
-  enlace.rel = 'noopener';
-  enlace.textContent = 'Enviarme el enlace por WhatsApp';
-  $('aviso').replaceChildren('Esto necesita la cámara del teléfono. Abre esta página ahí. ', enlace);
+// El visor del teléfono deja caminar alrededor, pero no permite controles propios.
+const sistema = $('sistema');
+sistema.hidden = !esIphone && !esAndroid;
+sistema.addEventListener('click', () => (esIphone ? abrirIphone() : abrirAndroid()));
+
+let parrilla: THREE.Object3D | undefined;
+$('ver').addEventListener('click', async () => {
+  if (!esIphone && !esAndroid) {
+    const enlace = document.createElement('a');
+    enlace.href = `https://wa.me/?text=${encodeURIComponent(location.origin + location.pathname)}`;
+    enlace.target = '_blank';
+    enlace.rel = 'noopener';
+    enlace.textContent = 'Enviarme el enlace por WhatsApp';
+    return $('aviso').replaceChildren('Esto necesita la cámara del teléfono. Abre esta página ahí. ', enlace);
+  }
+  if (!parrilla) return void ($('aviso').textContent = 'La parrilla todavía se está cargando. Espera un momento.');
+  $('aviso').textContent = '';
+  const boton = $('ver') as HTMLButtonElement;
+  boton.disabled = true;
+  try {
+    await abrirCamara(parrilla, Number(($('estatura') as HTMLSelectElement).value));
+  } catch (error) {
+    console.error(error);
+    $('aviso').textContent = 'Falta el permiso de cámara o de movimiento. Recarga la página, toca el botón y elige Permitir.';
+  }
+  boton.disabled = false;
 });
 const avisarSinCamara = () => {
   if (location.hash === '#sin-camara')
@@ -80,6 +98,7 @@ new ResizeObserver(() => {
 
 new GLTFLoader().loadAsync('bandeja.glb').then(({ scene }) => {
   escena.add(scene);
+  parrilla = scene;
   $('cargando').remove();
   dibujar();
 }, (error) => {

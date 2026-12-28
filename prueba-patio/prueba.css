@@ -14,3 +14,30 @@ h1 { margin: 0; font-size: 1.25rem; }
 #aviso a { color: inherit; }
 ol { margin: 16px 0; padding-left: 1.3em; line-height: 1.6; font-size: 0.92rem; }
 .nota { font-size: 0.78rem; color: #a9acb2; }
+.estatura { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.92rem; }
+select { min-height: 44px; padding: 0 12px; border: 1px solid #5a5e66; border-radius: 10px; background: #202226; color: inherit; font: inherit; }
+#sistema { min-height: 44px; padding: 0; border: 0; background: none; color: #a9acb2; font: inherit; font-size: 0.85rem; text-decoration: underline; }
+#ver:disabled { opacity: 0.6; }
+[hidden] { display: none !important; }
+/* Pantalla de la cámara */
+.con-camara { overflow: hidden; }
+#camara { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#video, #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
+#video { object-fit: cover; }
+#lienzo canvas { display: block; touch-action: none; }
+#camara button { border: 0; border-radius: 12px; background: #141518d9; color: #fff; font: inherit; font-weight: 600; touch-action: manipulation; }
+#cerrar { position: absolute; top: 14px; right: 14px; width: 46px; height: 46px; font-size: 1.1rem; }
+#guia { position: absolute; top: 14px; left: 14px; right: 72px; margin: 0; padding: 11px 14px; border-radius: 12px; background: #141518d9; font-size: 0.9rem; line-height: 1.35; }
+.controles { position: absolute; left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); }
+#camara #poner { width: 100%; min-height: 58px; background: #ff8a3d; color: #1a1008; font-size: 1.1rem; }
+#camara #poner:disabled { opacity: 0.5; }
+.ajustes { display: none; justify-content: space-between; align-items: end; gap: 12px; }
+.puesta #poner { display: none; }
+.puesta .ajustes { display: flex; }
+.cruz { display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
+#lejos { grid-area: 1 / 2; } #izquierda { grid-area: 2 / 1; } #derecha { grid-area: 2 / 3; } #cerca { grid-area: 3 / 2; }
+.lado { display: grid; gap: 8px; width: 160px; }
+.giros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lado button { min-height: 46px; font-size: 0.92rem; }
+.giros button { font-size: 1.4rem; }
+#camara #foto { background: #ff8a3d; color: #1a1008; }
