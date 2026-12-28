@@ -1,6 +1,7 @@
 // Cámara propia: el video de fondo y la parrilla encima, apoyada en el piso.
 // Usa la inclinación del teléfono y su altura para calcular dónde está el piso. El tamaño nunca cambia.
 import * as THREE from 'three';
+import { crearBorrador } from './borrador';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // Ángulo del lado largo del video en un lente normal (1x), en grados. Varía un poco según el teléfono.
@@ -108,14 +109,14 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   const apunta = new THREE.Quaternion(), angulos = new THREE.Euler();
   const acostado = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), giroPantalla = new THREE.Quaternion();
   const eje = new THREE.Vector3(0, 0, 1);
-  let hayMovimiento = false;
+  let hayMovimiento = false, congelada = false, borrando = false;
   oir(window, 'deviceorientation', (e: DeviceOrientationEvent) => {
     if (e.beta === null || e.gamma === null) return;
     const r = THREE.MathUtils.degToRad;
     angulos.set(r(e.beta), r(e.alpha ?? 0), -r(e.gamma), 'YXZ');
     apunta.setFromEuler(angulos).multiply(acostado)
       .multiply(giroPantalla.setFromAxisAngle(eje, -r(screen.orientation?.angle ?? 0)));
-    if (!hayMovimiento) camara.quaternion.copy(apunta);
+    if (!hayMovimiento && !congelada) camara.quaternion.copy(apunta);
     hayMovimiento = true;
   });
 
@@ -152,7 +153,7 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   function poner(si: boolean) {
     puesta = si;
     caja.classList.toggle('puesta', si);
-    indicar(si ? 'Arrástrala con el dedo o usa los botones. Gira en el mismo lugar, sin caminar.' : 'Apunta al piso donde la quieres');
+    indicar(si ? 'Arrástrala con el dedo o usa los botones.' + (congelada ? '' : ' Gira en el mismo lugar, sin caminar.') : 'Apunta al piso donde la quieres');
   }
   poner(false);
 
@@ -175,9 +176,9 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   function cuadro() {
     mirarLuz();
     renderer.toneMappingExposure += (luz - renderer.toneMappingExposure) * 0.08;
-    camara.quaternion.slerp(apunta, 0.35);
+    if (!congelada) camara.quaternion.slerp(apunta, 0.35);
     camara.updateMatrixWorld();
-    if (!puesta) {
+    if (!puesta && !borrando) {
       const p = hayMovimiento ? enPiso(0, -0.15) : null;
       $<HTMLButtonElement>('poner').disabled = !p;
       if (!hayMovimiento) indicar('Mueve un poco el teléfono');
@@ -252,7 +253,66 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   }
 
   oir($('poner'), 'click', () => poner(true));
-  oir($('mover'), 'click', () => poner(false));
+  oir($('mover'), 'click', () => { soltarImagen(); poner(false); });
+
+  // Borrar lo que ya hay en el lugar: se trabaja sobre la imagen congelada.
+  const borrador = crearBorrador(caja, $<HTMLCanvasElement>('fondo'), $<HTMLCanvasElement>('trazo'), fin.signal, (hay) => {
+    $<HTMLButtonElement>('borrar-listo').disabled = !hay;
+  });
+  function soltarImagen() {
+    congelada = false;
+    caja.classList.remove('congelada');
+  }
+  soltarImagen();
+  let estabaCongelada = false;
+  function pintar(si: boolean) {
+    borrando = si;
+    caja.classList.toggle('borrando', si);
+    producto.visible = !si;
+    if (si) indicar('Pinta con el dedo lo que quieres quitar, o enciérralo en un círculo');
+  }
+  pintar(false);
+  const empezar = () => {
+    if (!video.videoWidth || !hayMovimiento) return;
+    estabaCongelada = congelada;
+    if (!congelada) {
+      camara.quaternion.copy(apunta);
+      borrador.congelar(video);
+      congelada = true;
+      caja.classList.add('congelada');
+    }
+    borrador.limpiar();
+    pintar(true);
+  };
+  oir($('borrar'), 'click', empezar);
+  oir($('borrar-mas'), 'click', empezar);
+  oir($('borrar-no'), 'click', () => {
+    if (!estabaCongelada) soltarImagen();
+    pintar(false);
+    poner(puesta);
+  });
+  oir($('borrar-listo'), 'click', async () => {
+    const botones = [$<HTMLButtonElement>('borrar-listo'), $<HTMLButtonElement>('borrar-no')];
+    for (const b of botones) b.disabled = true;
+    indicar('Borrando…');
+    try {
+      const base = await borrador.borrar();
+      // La parrilla nueva queda donde estaba lo borrado.
+      const p = base && !puesta && enPiso(base.x * 2 - 1, 1 - base.y * 2);
+      if (p) {
+        const nuevo = acercar(p.multiplyScalar(1 + medida.z / 2 / Math.hypot(p.x, p.z)));
+        if (nuevo) producto.position.copy(nuevo);
+        producto.rotation.y = Math.atan2(-producto.position.x, -producto.position.z);
+      }
+      pintar(false);
+      poner(true);
+    } catch (error) {
+      if (fin.signal.aborted) return;
+      console.error(error);
+      indicar('No se pudo borrar. Prueba de nuevo.');
+    }
+    botones[1].disabled = false;
+  });
   oir($('foto'), 'click', async () => {
     const dibujo = document.createElement('canvas');
     dibujo.width = renderer.domElement.width;
@@ -260,7 +320,8 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     const c = dibujo.getContext('2d')!;
     const { width: w, height: h } = dibujo, vw = video.videoWidth, vh = video.videoHeight;
     const e = Math.max(w / vw, h / vh);
-    c.drawImage(video, (w - vw * e) / 2, (h - vh * e) / 2, vw * e, vh * e);
+    if (congelada) c.drawImage($<HTMLCanvasElement>('fondo'), 0, 0, w, h);
+    else c.drawImage(video, (w - vw * e) / 2, (h - vh * e) / 2, vw * e, vh * e);
     renderer.render(escena, camara);
     c.drawImage(renderer.domElement, 0, 0);
     const datos = await new Promise<Blob | null>((listo) => dibujo.toBlob(listo, 'image/jpeg', 0.9));

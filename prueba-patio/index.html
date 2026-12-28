@@ -23,6 +23,7 @@
       <p id="aviso" role="status"></p>
       <ol>
         <li>Párate a unos 2 o 3 metros del lugar, con el teléfono a la altura del pecho.</li>
+        <li>Si ya hay algo en el lugar, toca <b>Quitar algo</b> y píntalo con el dedo.</li>
         <li>Apunta al piso y toca <b>Poner aquí</b>.</li>
         <li>Ajústala con los botones. Puedes girar el cuerpo, pero no camines.</li>
       </ol>
@@ -31,11 +32,20 @@
     </main>
     <div id="camara" hidden>
       <video id="video" playsinline muted autoplay></video>
+      <canvas id="fondo"></canvas>
       <div id="lienzo"></div>
+      <canvas id="trazo"></canvas>
       <button type="button" id="cerrar" aria-label="Cerrar">✕</button>
       <p id="guia" role="status"></p>
       <div class="controles">
-        <button type="button" id="poner">Poner aquí</button>
+        <div class="apuntar">
+          <button type="button" id="borrar">Quitar algo que ya está ahí</button>
+          <button type="button" id="poner">Poner aquí</button>
+        </div>
+        <div class="pintar">
+          <button type="button" id="borrar-no">Cancelar</button>
+          <button type="button" id="borrar-listo">Borrar</button>
+        </div>
         <div class="ajustes">
           <div class="cruz">
             <button type="button" id="lejos" aria-label="Más lejos">▲</button>
@@ -48,7 +58,8 @@
               <button type="button" id="giro-izq" aria-label="Girar a la izquierda">⟲</button>
               <button type="button" id="giro-der" aria-label="Girar a la derecha">⟳</button>
             </div>
-            <button type="button" id="mover">Cambiar de lugar</button>
+            <button type="button" id="borrar-mas">Quitar algo</button>
+            <button type="button" id="mover">Empezar de nuevo</button>
             <button type="button" id="foto">Sacar foto</button>
           </div>
         </div>

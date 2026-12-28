@@ -32,8 +32,18 @@ select { min-height: 44px; padding: 0 12px; border: 1px solid #5a5e66; border-ra
 #camara #poner { width: 100%; min-height: 58px; background: #ff8a3d; color: #1a1008; font-size: 1.1rem; }
 #camara #poner:disabled { opacity: 0.5; }
 .ajustes { display: none; justify-content: space-between; align-items: end; gap: 12px; }
-.puesta #poner { display: none; }
+#fondo, #trazo { position: absolute; inset: 0; width: 100%; height: 100%; display: none; touch-action: none; }
+.congelada #fondo, .borrando #trazo { display: block; }
+#trazo { opacity: 0.55; }
+.apuntar, .pintar { display: grid; gap: 8px; }
+.pintar { display: none; grid-template-columns: 1fr 1.6fr; }
+#camara :is(#borrar, #borrar-no, #borrar-listo) { min-height: 50px; }
+#camara #borrar-listo { background: #ff8a3d; color: #1a1008; }
+#camara button:disabled { opacity: 0.5; }
+.puesta .apuntar { display: none; }
 .puesta .ajustes { display: flex; }
+.borrando :is(.apuntar, .ajustes) { display: none; }
+.borrando .pintar { display: grid; }
 .cruz { display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
 #lejos { grid-area: 1 / 2; } #izquierda { grid-area: 2 / 1; } #derecha { grid-area: 2 / 3; } #cerca { grid-area: 3 / 2; }
 .lado { display: grid; gap: 8px; width: 160px; }
