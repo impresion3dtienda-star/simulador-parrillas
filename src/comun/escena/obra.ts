@@ -16,7 +16,7 @@ export interface Terreno {
   cielo: Cielo;
   ambiente: number;
   exposicion: number;
-  // Encuadre propio para ver las tres, si el ambiente lo necesita.
+  // Encuadre propio para ver todo, si el ambiente lo necesita.
   panorama?: { direccion: [number, number, number]; mira: [number, number, number] };
   // Pedestal del mesón auxiliar, en el material de cada ambiente.
   soporte: THREE.Object3D;

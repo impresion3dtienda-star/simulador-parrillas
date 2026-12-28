@@ -46,6 +46,19 @@ const refractarioTextura = lienzo(256, 256, (c) => {
   granos(c, 256, 2600, 0.14);
 });
 
+// Acero corten: óxido disparejo.
+const oxido = lienzo(256, 256, (c) => {
+  c.fillStyle = '#84452a';
+  c.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 420; i++) {
+    c.fillStyle = `rgba(${['150,82,42', '86,40,24', '176,104,54'][i % 3]},0.16)`;
+    c.beginPath();
+    c.arc(azar(i) * 256, azar(i + 5) * 256, 4 + azar(i + 7) * 20, 0, 7);
+    c.fill();
+  }
+  granos(c, 256, 1500, 0.08);
+});
+
 const cepillado = lienzo(256, 256, (c) => {
   c.fillStyle = '#909090';
   c.fillRect(0, 0, 256, 256);
@@ -73,5 +86,8 @@ export const material = {
   cuerda: estandar({ color: '#d9c7a0', roughness: 0.85 }),
   blanco: estandar({ color: '#e9e6df', roughness: 0.7 }),
   obra: estandar({ color: '#e0d6c2', roughness: 0.92 }),
+  corten: estandar({ map: oxido, metalness: 0.25, roughness: 0.85 }),
+  arena: estandar({ color: '#a3947a', metalness: 0.3, roughness: 0.6 }),
+  bronce: estandar({ color: '#b07a3c', metalness: 0.95, roughness: 0.35 }),
   carne: superficie.carne(),
 };

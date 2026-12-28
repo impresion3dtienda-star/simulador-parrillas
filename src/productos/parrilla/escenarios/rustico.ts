@@ -113,43 +113,34 @@ function corredor(o: Obra) {
   caja(1.5, 2.72, 0.12, s.piedra(), 0, 0.03, -0.76, 0.02);
   hogar(o, s.ladrillo(), s.greda());
 
-  // Mesones de obra encalada, abiertos, con cubierta de roble.
-  for (const l of [-1, 1]) {
-    const x = l * 1.36;
+  // Muro de piedra detrás de la que va con bandeja.
+  caja(1.3, 2.72, 0.12, s.piedra(), -1.66, 0.03, -0.76, 0.02);
+
+  // Mesón de obra encalada, abierto, con cubierta de roble.
+  {
+    const l = 1, x = 1.36;
     caja(1.5, 0.12, 0.56, cal, x, 0.03, -0.38, 0.01);
     caja(1.5, 0.52, 0.03, o.liso('#3a2f28'), x, 0.13, -0.63);
     for (const p of [-0.7, 0, 0.7]) caja(0.12, 0.61, 0.6, cal, x + p, 0.03, -0.37, 0.015);
     caja(1.46, 0.03, 0.46, vieja, x, 0.4, -0.4, 0.005);
     for (let t = 0; t < 4; t++) caja(1.56, 0.055, 0.172, roble, x + l * 0.02, 0.64, -0.592 + t * 0.176, 0.008);
   }
-  saco(o, -1.85, 0.15, -0.3, 0.1);
-  olla(o, -1.02, 0.15, -0.3, 0.12, gredaNegra);
-  for (const [x, r] of [[-1.85, 0.08], [-1.62, 0.07], [-1.05, 0.085], [1.65, 0.08], [1.05, 0.075], [1.85, 0.075]]) olla(o, x, 0.43, -0.34, r);
+  for (const [x, r] of [[1.65, 0.08], [1.05, 0.075], [1.85, 0.075]]) olla(o, x, 0.43, -0.34, r);
   olla(o, 1.7, 0.15, -0.3, 0.13);
   saco(o, 1.02, 0.15, -0.32, -0.1);
 
   // Sobre los mesones: asado, empanadas, pebre y vino.
-  o.tabla(-1.42, 0.695, -0.26, 0.2);
-  o.botella(-0.86, 0.695, -0.5);
-  o.copa(-0.82, 0.695, -0.28);
-  o.copa(-0.95, 0.695, -0.33);
-  fuente(o, -1.93, 0.695, -0.32, 0.14);
-  empanadas(o, -1.93, 0.72, -0.32, 6);
-  jarro(o, 1.42, 0.695, -0.48);
-  fuente(o, 1.7, 0.695, -0.28, 0.1);
-  o.cilindro(0.078, 0.07, 0.012, o.liso('#7c8a3a'), 1.7, 0.72, -0.28);
+  o.tabla(1.34, 0.695, -0.24, 0.12);
+  o.botella(1.2, 0.695, -0.5);
+  jarro(o, 1.42, 0.695, -0.5);
+  o.copa(1.62, 0.695, -0.5);
+  o.copa(1.73, 0.695, -0.46);
+  fuente(o, 1.8, 0.695, -0.24, 0.13);
+  empanadas(o, 1.8, 0.72, -0.24, 6);
   o.farol(1.98, 0.695, -0.48, 1.15);
 
-  // Repisa con greda y botellas; al otro lado, ventana con barrotes.
-  caja(1.3, 0.055, 0.24, vieja, -1.62, 1.5, -0.68, 0.01);
-  for (const d of [-0.48, 0.48]) caja(0.05, 0.13, 0.16, vieja, -1.62 + d, 1.37, -0.72);
-  for (let i = 0; i < 6; i++) {
-    const x = -2.13 + i * 0.2;
-    if (i % 3 === 1) o.botella(x, 1.555, -0.68, 0.85);
-    else if (i % 3 === 2) jarro(o, x, 1.555, -0.68, 0.75);
-    else olla(o, x, 1.555, -0.68, 0.075, i ? gredaNegra : s.barro());
-  }
-  for (const [x, aji, n] of [[-1.95, true, 1], [-1.62, false, 2], [-1.3, true, 3]] as const) o.ristra(x, 1.4, -0.62, aji, n);
+  // Ristras de ají y ajo, y ventana con barrotes.
+  for (const [x, aji, n] of [[0.84, true, 1], [0.94, false, 2]] as const) o.ristra(x, 1.75, -0.755, aji, n);
   caja(1.12, 1.12, 0.1, azulColonial, 1.62, 1.12, -0.77, 0.008);
   caja(0.94, 0.94, 0.02, o.liso('#171310'), 1.62, 1.21, -0.715);
   for (let i = 0; i < 6; i++) cilindro(0.018, 0.018, 0.96, azulColonial, 1.25 + i * 0.148, 1.2, -0.69, 10);
@@ -164,7 +155,8 @@ function corredor(o: Obra) {
   const techo = techoTejas(o);
   o.luz(0, 1.8, 0.95, 2.6);
 
-  tinaja(o, -2.35, 0.3, 0.85);
+  olla(o, 1.36, 0.15, -0.3, 0.12, gredaNegra);
+  tinaja(o, -2.62, 0.75, 0.75);
   o.barril(2.0, 0.04, 0.5);
   o.farol(2.0, 0.88, 0.5);
   const y = PISO + o.maceta(2.85, 0.02, 0.95, 0.2);
@@ -303,6 +295,34 @@ function ruedo(o: Obra) {
   }
 }
 
+// Fogón: ruedo chico de piedra con bancas y troncos en ronda.
+function ronda(o: Obra) {
+  const roble = s.roble();
+  o.disco(1.75, s.huevillo(), 0.018);
+  for (let i = 0; i < 38; i++) {
+    const [x, z] = en(1.78, (i / 38) * 360);
+    const b = o.poner(mapear(new THREE.SphereGeometry(0.13, 12, 8), s.hormigon()), s.hormigon(), x, 0.02, z);
+    b.scale.set(0.85 + azar(i + 2) * 0.3, 0.5 + azar(i + 5) * 0.25, 0.85 + azar(i + 8) * 0.3);
+  }
+  for (const a of [50, 130]) {
+    const [x, z] = en(1.38, a), g = new THREE.Group(), giro = ((a - 90) * Math.PI) / 180;
+    g.position.set(x, 0, z);
+    g.rotation.y = giro;
+    o.en(g, () => {
+      o.caja(1.05, 0.09, 0.36, roble, 0, 0.36, 0, 0.02);
+      for (const d of [-0.35, 0.35]) o.cilindro(0.12, 0.14, 0.35, s.corteza(), d, 0.012, 0, 18);
+    });
+    if (a === 130) manta(o, x, 0.452, z, 0.46, 0.36, giro);
+  }
+  for (const a of [4, 176]) {
+    const [x, z] = en(1.42, a);
+    o.cilindro(0.19, 0.21, 0.4, s.corteza(), x, 0.01, z, 28);
+    o.cilindro(0.175, 0.175, 0.008, roble, x, 0.408, z, 28);
+  }
+  const [fx, fz] = en(1.4, 90);
+  o.farol(fx, 0.018, fz, 1.2);
+}
+
 // Mesa larga al centro: el almuerzo de domingo.
 function mesaLarga(o: Obra) {
   const { caja } = o, roble = s.roble(), vieja = s.maderaVieja(), z = 5.5;
@@ -330,16 +350,16 @@ function mesaLarga(o: Obra) {
   jarro(o, 1.1, 0.772, z);
 }
 
-// Ambiente rústico: campo chileno, con los tres rincones alrededor de un patio de maicillo.
+// Ambiente rústico: campo chileno, con los cuatro rincones alrededor de un patio de maicillo.
 export function rustico(): Terreno {
   const o = crearObra();
   o.disco(80, s.pasto(), 0);
   // Patio de maicillo.
-  const patioComun = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2).scale(9.3, 1, 5.6);
-  o.poner(mapear(patioComun, s.maicillo()), s.maicillo(), 0.4, 0.006, 2.7).castShadow = false;
-  o.sumar(prado(PISO, 15, (x, z) => ((x - 0.4) / 9.4) ** 2 + ((z - 2.7) / 5.7) ** 2 > 1));
+  const patioComun = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2).scale(9.3, 1, 6.7);
+  o.poner(mapear(patioComun, s.maicillo()), s.maicillo(), 0.4, 0.006, 3.5).castShadow = false;
+  o.sumar(prado(PISO, 15, (x, z) => ((x - 0.4) / 9.4) ** 2 + ((z - 3.5) / 6.8) ** 2 > 1));
 
-  const techo = armarRincones(o, { empotrada: corredor, movil: patio, circular: ruedo });
+  const techo = armarRincones(o, { empotrada: corredor, movil: patio, circular: ruedo, fogon: ronda });
   mesaLarga(o);
 
   // Al fondo: viña, álamos, palma chilena y hortensias.

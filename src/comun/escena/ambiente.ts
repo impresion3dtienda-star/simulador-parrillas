@@ -63,8 +63,8 @@ export function crearMedidas(ancho: number, fondo: number) {
       new THREE.BufferGeometry().setFromPoints(puntos),
       new THREE.LineBasicMaterial({ color: '#ffffff', depthTest: false }),
     ),
-    cota(`Ancho ${ancho * 100} cm`, 0, 0, 0.15),
-    cota(`Fondo ${fondo * 100} cm`, -x - 0.14, 0.01, -fondo / 2),
+    cota(`Ancho ${Math.round(ancho * 100)} cm`, 0, 0, 0.15),
+    cota(`Fondo ${Math.round(fondo * 100)} cm`, -x - 0.14, 0.01, -fondo / 2),
   );
   return grupo;
 }

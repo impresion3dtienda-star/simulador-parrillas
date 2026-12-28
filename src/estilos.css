@@ -58,11 +58,14 @@ nav button[aria-selected='true'] { border-bottom-color: var(--acento); color: va
 .acciones { display: grid; gap: 8px; padding: 8px 16px; }
 .acciones button { padding: 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--caja); }
 .acciones .principal { border-color: #25d366; background: #25d366; color: #06240f; font-weight: 600; }
-.modelos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 12px; padding: 4px; background: var(--caja); border-radius: 10px; }
-.modelos button { padding: 8px; border: 0; border-radius: 7px; background: none; font-size: 0.85rem; }
+.modelos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 12px; padding: 4px; background: var(--caja); border-radius: 10px; }
+.modelos button { padding: 8px 4px; white-space: nowrap; border: 0; border-radius: 7px; background: none; font-size: 0.85rem; }
 .modelos button[aria-pressed='true'] { background: var(--acento); color: #1a1008; font-weight: 600; }
 nav button[hidden] { display: none; }
 nav { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 #vista.preparando canvas { opacity: 0; }
 #vista canvas { transition: opacity 0.5s; }
 #vista.preparando::after { content: 'Preparando el ambiente…'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); }
+.tarjeta[hidden], section[hidden] { display: none; }
+.modelos button { grid-column: span 2; }
+.modelos button:nth-child(-n + 2) { grid-column: span 3; padding-inline: 4px; font-size: 0.8rem; }

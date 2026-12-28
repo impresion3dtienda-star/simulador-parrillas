@@ -5,16 +5,17 @@ import { crearBarraVista, crearPanel, crearSelector } from './comun/interfaz/pan
 import type { Pieza, Punto } from './comun/pieza';
 import { contenidoEspacio } from './productos/parrilla/parrilla';
 import { modelos, type Modelo } from './productos/parrilla/modelos';
+import { fichaFogon } from './productos/fogones/modeloFogon';
 import { ambientes } from './productos/parrilla/escenarios/ambientes';
 import { precios, whatsapp } from './productos/parrilla/precios';
 import { mensajeWhatsapp, type Cotizacion } from './comun/cotizador/cotizador';
 
 const $ = (id: string) => document.getElementById(id)!;
 const estado = $('estado');
-const AYUDA = 'Arrastra para girar · rueda o pellizco para acercar · toca una parrilla o un espacio';
+const AYUDA = 'Arrastra para girar · rueda o pellizco para acercar · toca una parrilla o el fogón';
 const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-modelo]')];
 
-// Las tres comparten el terreno; cada una tiene su panel y recuerda su selección.
+// Todas comparten el terreno; cada una tiene su panel y recuerda su selección.
 const paneles = new Map<string, { hoja: HTMLElement; panel: ReturnType<typeof crearPanel> }>();
 
 let marcarVista: ReturnType<typeof crearBarraVista> | undefined;
@@ -70,27 +71,38 @@ function preparar(modelo: Modelo) {
   const hoja = document.createElement('div');
   $('catalogo').append(hoja);
 
+  const seleccion = [...modelo.seleccion];
   const ponerEnEspacio = (i: number, pieza: Pieza | undefined) => {
+    if (modelo.fogon && pieza) {
+      const ficha = fichaFogon(pieza.codigo);
+      modelo.detalle = ficha.detalle;
+      if (!hoja.hidden) $('detalle').textContent = ficha.detalle;
+      seleccion[i] = pieza;
+      for (const p of accesorios) alternar(p, activos.has(p.codigo));
+      escena.renovar(id, ficha);
+    }
     dibujar(id, `espacio-${i}`, contenidoEspacio(pieza), () => espacios[i], giros?.[i]);
     estado.textContent = pieza?.incluye ? 'Incluye canaleta recolectora de grasa' : AYUDA;
   };
   const alternar = (pieza: Pieza, activo: boolean) => {
     if (pieza.codigo === 'Q-011') escena.mostrarSoporte(activo);
-    dibujar(id, pieza.codigo, activo ? [pieza] : [], posicionFija);
+    // Solo se ven los accesorios del fogón elegido.
+    const visible = activo && (!pieza.para || pieza.para === seleccion[0]?.codigo);
+    dibujar(id, pieza.codigo, visible ? [pieza] : [], posicionFija);
   };
 
   const activos = new Set(
     accesorios.filter((p) => !modelo.ocultos.includes(p.codigo)).map((p) => p.codigo),
   );
-  const seleccion = [...modelo.seleccion];
 
-  dibujar(id, base.codigo, [base], posicionFija);
-  accesorios.forEach((p) => alternar(p, activos.has(p.codigo)));
+  if (base) dibujar(id, base.codigo, [base], posicionFija);
+  if (!modelo.fogon) accesorios.forEach((p) => alternar(p, activos.has(p.codigo)));
   seleccion.forEach((pieza, i) => ponerEnEspacio(i, pieza));
 
   const panel = crearPanel({
     contenedor: hoja,
     base,
+    fogon: modelo.fogon,
     precios,
     alCotizar: (c, enviar) => cotizar({ ...c, modelo: modelo.detalle }, enviar),
     contenido: contenidoEspacio,
@@ -118,7 +130,7 @@ try {
   estado.textContent = AYUDA;
   crearMiniaturas(todas, (pieza, url) =>
     paneles.forEach(({ panel }) => panel.ponerImagen(pieza, url)),
-  );
+  ).catch(avisarError);
 } catch (error) {
   avisarError(error);
 }

@@ -4,7 +4,9 @@ import type { Vista } from '../escena/escena';
 
 interface Opciones {
   contenedor: HTMLElement;
-  base: Pieza;
+  base?: Pieza;
+  // Se elige un fogón entero en vez de piezas por espacio.
+  fogon?: boolean;
   alCotizar: (c: Cotizacion, enviar: boolean) => void;
   precios: Record<string, number>;
   opciones: Pieza[];
@@ -55,7 +57,7 @@ export function crearPanel(o: Opciones) {
   // Pestañas.
   const nav = crear('nav');
   o.contenedor.append(nav);
-  const paginas = ['Parrilla', 'Accesorios', 'Resumen'].map((nombre, i) => {
+  const paginas = [o.fogon ? 'Modelo' : 'Parrilla', 'Accesorios', 'Resumen'].map((nombre, i) => {
     const boton = crear('button', '', nombre);
     boton.type = 'button';
     const pagina = crear('div');
@@ -91,7 +93,9 @@ export function crearPanel(o: Opciones) {
     return boton;
   });
 
-  const catalogo = seccion(parrilla, '2 · Elige la pieza', 'rejilla');
+  espacios.parentElement!.hidden = !!o.fogon;
+
+  const catalogo = seccion(parrilla, o.fogon ? 'Elige tu fogón' : '2 · Elige la pieza', 'rejilla');
   const tarjetas = o.opciones.map((pieza) => {
     const boton = tarjeta(pieza, imagenes);
     boton.addEventListener('click', () => poner(pieza));
@@ -101,22 +105,28 @@ export function crearPanel(o: Opciones) {
   const vaciar = crear('button', 'vaciar', 'Dejar espacio vacío');
   vaciar.type = 'button';
   vaciar.addEventListener('click', () => poner(undefined));
-  catalogo.append(vaciar);
+  if (!o.fogon) catalogo.append(vaciar);
 
   const extras = seccion(adicionales, 'Toca para agregar o quitar', 'rejilla');
-  for (const pieza of o.accesorios) {
+  // Cada fogón tiene sus propios accesorios.
+  const corresponde = (p: Pieza) => !p.para || p.para === o.seleccion[0]?.codigo;
+  const alternar = (pieza: Pieza, si: boolean) => {
+    si ? o.activos.add(pieza.codigo) : o.activos.delete(pieza.codigo);
+    o.alAlternar(pieza, si);
+  };
+  const botonesExtra = o.accesorios.map((pieza) => {
     const boton = tarjeta(pieza, imagenes);
-    const marcar = () => boton.setAttribute('aria-pressed', String(o.activos.has(pieza.codigo)));
     boton.addEventListener('click', () => {
       const si = !o.activos.has(pieza.codigo);
-      si ? o.activos.add(pieza.codigo) : o.activos.delete(pieza.codigo);
-      marcar();
+      // Los que ocupan el mismo lugar se reemplazan entre sí.
+      if (si && pieza.grupo) for (const p of o.accesorios)
+        if (p.para === pieza.para && p.grupo === pieza.grupo && o.activos.has(p.codigo)) alternar(p, false);
+      alternar(pieza, si);
       pintar();
-      o.alAlternar(pieza, si);
     });
-    marcar();
     extras.append(boton);
-  }
+    return [pieza, boton] as const;
+  });
 
   function fila(nombre: string, detalle: string, valor: string, clase = '') {
     if (!clase) cotizacion.lineas.push({ nombre, detalle, valor });
@@ -136,13 +146,13 @@ export function crearPanel(o: Opciones) {
       const precio = o.precios[pieza.codigo];
       fila(pieza.nombre, detalle, precio === undefined ? 'A confirmar' : pesos(precio));
     };
-    sumar(o.base, 'Base');
+    if (o.base) sumar(o.base, 'Base');
     o.seleccion.forEach((pieza, i) => {
       if (!pieza) return;
-      for (const p of o.contenido(pieza)) sumar(p, `Espacio ${i + 1}`);
+      for (const p of o.contenido(pieza)) sumar(p, o.fogon ? 'Fogón' : `Espacio ${i + 1}`);
     });
     for (const pieza of o.accesorios)
-      if (o.activos.has(pieza.codigo)) sumar(pieza, 'Accesorio');
+      if (corresponde(pieza) && o.activos.has(pieza.codigo)) sumar(pieza, 'Accesorio');
     fila('Total', 'Referencial · precios de ejemplo', pesos(total(elegidas, o.precios)), 'total');
     cotizacion.total = pesos(total(elegidas, o.precios));
 
@@ -153,6 +163,10 @@ export function crearPanel(o: Opciones) {
       );
       boton.setAttribute('aria-pressed', String(i === activo));
     });
+    for (const [pieza, boton] of botonesExtra) {
+      boton.hidden = !corresponde(pieza);
+      boton.setAttribute('aria-pressed', String(o.activos.has(pieza.codigo)));
+    }
     for (const [pieza, boton] of tarjetas)
       boton.setAttribute('aria-pressed', String(o.seleccion[activo] === pieza));
   }
@@ -188,7 +202,7 @@ export function crearBarraVista(
   vistas: (v: Vista) => void,
   alMedir: (si: boolean) => void,
 ) {
-  const nombres: [Vista, string][] = [['panorama', 'Ver las 3'], ['perspectiva', '3D'], ['frente', 'Frente'], ['arriba', 'Arriba']];
+  const nombres: [Vista, string][] = [['panorama', 'Ver todo'], ['perspectiva', '3D'], ['frente', 'Frente'], ['arriba', 'Arriba']];
   const botones = nombres.map(([vista, nombre]) => {
     const boton = crear('button', '', nombre);
     boton.setAttribute('aria-pressed', String(vista === 'panorama'));
@@ -204,7 +218,7 @@ export function crearBarraVista(
   medidas.setAttribute('aria-pressed', 'false');
   medidas.addEventListener('click', () => medir(medidas.getAttribute('aria-pressed') !== 'true'));
   contenedor.append(...botones, crear('i'), medidas);
-  // Marca la vista en uso. Al ver las tres, las medidas se apagan: desde lejos no se leen.
+  // Marca la vista en uso. Al ver todo, las medidas se apagan: desde lejos no se leen.
   return (vista: Vista) => {
     botones.forEach((b, i) => b.setAttribute('aria-pressed', String(nombres[i][0] === vista)));
     if (vista === 'panorama' && medidas.getAttribute('aria-pressed') === 'true') medir(false);

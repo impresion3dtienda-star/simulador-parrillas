@@ -6,9 +6,11 @@ Para probarlo en el computador: `npm run dev` y abrir http://localhost:5173
 
 Publicado en https://impresion3dtienda-star.github.io/simulador-parrillas/ (para actualizar: `npm run publicar`).
 
-Las parrillas son **a carbón** (no a leña). El modelo sigue las fotos reales de `modelos/fotos/`: empotrada en obra, con manivela y cadenas. Hay tres modelos: empotrada, móvil con ruedas (60 × 50 cm, medidas por confirmar) y circular Origen 360 (110 cm, 4 sectores; en `src/productos/parrilla360/`).
+Las parrillas son **a carbón** (no a leña). El modelo sigue las fotos reales de `modelos/fotos/`: empotrada en obra, con manivela y cadenas. La empotrada se muestra dos veces, lado a lado: en ladrillo (solo bastidor) y con bandeja de acero a la vista. Además hay móvil con ruedas (60 × 50 cm, medidas por confirmar) y circular Origen 360 (110 cm, 4 sectores; en `src/productos/parrilla360/`).
 
-Hay dos ambientes para elegir (`src/productos/parrilla/escenarios/`): rústico (`rustico.ts`, campo chileno) y moderno (`moderno.ts`). En ambos, las tres parrillas comparten el terreno y ocupan el mismo lugar (`lugares.ts`): la empotrada bajo techo, la móvil y la circular al aire libre. Para sumar otro ambiente se agrega a `ambientes.ts`; se arma recién al elegirlo. Los materiales, plantas y cielo se dibujan por código en `src/comun/escena/`. Solo se redibuja cuando algo cambia, y en equipos lentos la calidad baja sola.
+Hay dos ambientes para elegir (`src/productos/parrilla/escenarios/`): rústico (`rustico.ts`, campo chileno) y moderno (`moderno.ts`). En ambos, las tres parrillas y el fogón comparten el terreno y ocupan el mismo lugar (`lugares.ts`): la empotrada bajo techo, la móvil y la circular al aire libre. Para sumar otro ambiente se agrega a `ambientes.ts`; se arma recién al elegirlo. Los materiales, plantas y cielo se dibujan por código en `src/comun/escena/`. Solo se redibuja cuando algo cambia, y en equipos lentos la calidad baja sola.
+
+Los fogones están en `src/productos/fogones/`: siete modelos (`origami`, `zen`, `nativo`, `lounge`, `social`, `refugio`, `zeroInox`), cada uno con sus piezas en `piezas/`. El cliente elige el fogón completo y le suma accesorios; los del mismo `grupo` se reemplazan entre sí. Para agregar otro se suma a la lista de `modeloFogon.ts`. Son diseños referenciales: no son planos de fabricación.
 
 Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts` (ahí está también el número de WhatsApp). La cotización se envía como texto por WhatsApp; el PDF se descarga con su propio botón.
 
@@ -52,7 +54,8 @@ Tamaño estándar: superficie de 90 × 50 cm con 3 espacios de 30 cm.
 
 | Código | Pieza | Dónde va |
 |---|---|---|
-| Q-001 | Bandeja brasero y bastidor | base, siempre |
+| Q-001 | Bandeja brasero y bastidor, con patas | base de la empotrada con bandeja |
+| Q-012 | Bastidor para obra de ladrillo | base de la empotrada en ladrillo |
 | Q-002 | Rejilla de varillas redondas | un espacio |
 | Q-003 | Rejilla de perfiles en V | un espacio |
 | Q-004 | Canaleta de grasa | obligatoria con cada Q-003 |

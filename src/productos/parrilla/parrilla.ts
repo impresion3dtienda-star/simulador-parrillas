@@ -1,26 +1,28 @@
 import type { Pieza, Punto } from '../../comun/pieza';
 import { bandeja } from './piezas/bandeja';
+import { bastidor } from './piezas/bastidor';
 import { rejillaRedonda } from './piezas/rejillaRedonda';
 import { rejillaV } from './piezas/rejillaV';
 import { canaleta } from './piezas/canaleta';
-import { elevador } from './piezas/elevador';
+import { elevador, elevadorBandeja } from './piezas/elevador';
 import { campana } from './piezas/campana';
 import { espiedo } from './piezas/espiedo';
 import { rodillos } from './piezas/rodillos';
 import { canastillo } from './piezas/canastillo';
 import { plancha } from './piezas/plancha';
-import { meson } from './piezas/meson';
+import { meson, mesonPatas } from './piezas/meson';
 
 export const piezas = [
-  bandeja, rejillaRedonda, rejillaV, canaleta, elevador, campana,
+  bandeja, bastidor, rejillaRedonda, rejillaV, canaleta, elevador, campana,
   espiedo, rodillos, canastillo, plancha, meson,
 ];
 
 // Tamaño estándar: 900 x 500 mm con 3 espacios. Centro de cada espacio:
 export const espacios: Punto[] = [[-300, 0, 0], [0, 0, 0], [300, 0, 0]];
 
-// Piezas fijas que se muestran siempre (por ahora).
-export const fijas = [bandeja, elevador, espiedo, campana, meson];
+// La primera es la base; el resto, accesorios.
+export const enLadrillo = [bastidor, elevador, espiedo, campana, meson];
+export const conBandeja = [bandeja, elevadorBandeja, espiedo, campana, mesonPatas];
 
 // Piezas que el cliente puede poner en un espacio.
 export const opciones = piezas.filter((p) => p.encaje.tipo === 'casete' && p !== canaleta);

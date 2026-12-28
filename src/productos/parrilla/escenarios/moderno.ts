@@ -34,12 +34,15 @@ function pabellon(o: Obra) {
   }
   hogar(o, s.hormigon(), losa, losa);
 
-  // Mesones: frentes lisos sin tiradores y cubierta que baja por el costado.
-  for (const l of [-1, 1]) {
-    const x = l * 1.36;
+  // Losa detrás de la que va con bandeja.
+  caja(1.3, 2.46, 0.06, losa, -1.66, 0.04, -0.715, 0.003);
+
+  // Mesón: frentes lisos sin tiradores y cubierta que baja por el costado.
+  {
+    const l = 1, x = 1.36;
     caja(1.5, 0.08, 0.46, material.negro, x, 0.03, -0.4);
     caja(1.52, 0.5, 0.56, material.negro, x, 0.1, -0.38);
-    for (let p = 0; p < 3; p++) if (l < 0 || p !== 2) caja(0.495, 0.47, 0.02, l < 0 ? mate : s.nogal(), x + (p - 1) * 0.503, 0.11, -0.09, 0.003);
+    for (let p = 0; p < 3; p++) if (p !== 2) caja(0.495, 0.47, 0.02, s.nogal(), x + (p - 1) * 0.503, 0.11, -0.09, 0.003);
     caja(1.5, 0.01, 0.012, o.led, x, 0.622, -0.075).castShadow = false;
     caja(1.56, 0.055, 0.7, s.hormigon(), x + l * 0.02, 0.64, -0.33, 0.004);
     caja(0.055, 0.6, 0.692, s.hormigon(), l * 2.109, 0.04, -0.33, 0.004);
@@ -58,16 +61,17 @@ function pabellon(o: Obra) {
   caja(0.4, 0.004, 0.3, material.inoxOscuro, 1.72, 0.698, -0.3, 0.001);
   o.hilo([[1.72, 0.69, -0.55], [1.72, 0.98, -0.55], [1.72, 1.07, -0.5], [1.72, 1.07, -0.41], [1.72, 1.0, -0.38]], 0.011, acero);
 
-  o.tabla(-1.35, 0.695, -0.26, 0.12);
-  o.botella(-0.82, 0.695, -0.48);
-  o.copa(-0.8, 0.695, -0.3);
-  o.copa(-0.92, 0.695, -0.34);
-  for (let i = 0; i < 4; i++) o.plato(-1.92, 0.695 + i * 0.012, -0.42, 0.125);
+  o.tabla(1.32, 0.695, -0.22, 0.12);
+  o.botella(1.12, 0.695, -0.5);
+  o.copa(1.24, 0.695, -0.48);
+  o.copa(1.35, 0.695, -0.5);
+  for (let i = 0; i < 4; i++) o.plato(2.0, 0.695 + i * 0.012, -0.2, 0.09);
   o.sumar(agave(2.02, PISO + 0.79, -0.52, 0.16, 5));
   caja(0.13, 0.1, 0.13, ceramica, 2.02, 0.695, -0.52, 0.01);
 
-  // Repisas delgadas con luz por debajo.
-  for (const l of [-1, 1]) {
+  // Repisa delgada con luz por debajo.
+  {
+    const l = 1;
     caja(1.5, 0.025, 0.22, acero, l * 1.62, 1.5, -0.62, 0.003);
     caja(1.44, 0.008, 0.014, o.led, l * 1.62, 1.492, -0.68).castShadow = false;
     for (let i = 0; i < 6; i++) {
@@ -96,7 +100,7 @@ function pabellon(o: Obra) {
   o.sumar(techo);
   o.luz(0, 2.1, 0.75, 4.2, 5);
 
-  for (const [x, z, n] of [[-2.35, 0.35, 1], [2.35, 0.35, 2]]) {
+  for (const [x, z, n] of [[-2.5, 0.7, 1], [2.35, 0.35, 2]]) {
     const y = maceta(o, x, z, 0.4, 0.42);
     o.sumar(n === 1 ? agave(x, y, z, 0.4, 11) : coiron(x, y, z, 0.75, 12));
   }
@@ -257,10 +261,11 @@ function piscina(o: Obra) {
   espejo.castShadow = false;
 }
 
-// Reposera de madera con colchoneta; la cabecera queda hacia -x.
+// Reposera de madera con colchoneta; la cabecera queda hacia +x.
 function reposera(o: Obra, x: number, z: number, toalla: boolean) {
   const { caja } = o, g = new THREE.Group();
   g.position.set(x, 0, z);
+  g.rotation.y = Math.PI;
   o.en(g, () => {
     for (const l of [-1, 1]) {
       caja(1.9, 0.06, 0.04, s.nogal(), 0, 0.24, l * 0.3, 0.004);
@@ -282,23 +287,41 @@ function reposera(o: Obra, x: number, z: number, toalla: boolean) {
   });
 }
 
+// Fogón: plazoleta redonda con butacas en ronda.
+function ronda(o: Obra) {
+  o.disco(1.75, s.hormigon(), 0.018);
+  for (const r of [0.85, 1.75]) o.disco(r + 0.012, acero, 0.024, r - 0.012);
+  for (const a of [28, 90, 152]) {
+    const t = (a * Math.PI) / 180;
+    butaca(o, 1.36 * Math.cos(t), -1.36 * Math.sin(t), t - Math.PI / 2);
+  }
+  for (const [a, copas] of [[59, true], [121, false]] as const) {
+    const t = (a * Math.PI) / 180, x = 1.4 * Math.cos(t), z = -1.4 * Math.sin(t);
+    o.cilindro(0.16, 0.16, 0.42, mate, x, 0.018, z, 40);
+    if (copas) {
+      o.copa(x - 0.05, 0.438, z);
+      o.copa(x + 0.06, 0.438, z + 0.03);
+    } else o.farol(x, 0.438, z, 0.9);
+  }
+}
+
 export function moderno(): Terreno {
   const o = crearObra();
   sueloConHueco(o, new THREE.Shape().absarc(0, 0, 80, 0, Math.PI * 2, false) as THREE.Shape, s.cesped(), 0);
   // Patio recto de gravilla clara con borde de acero.
-  const x0 = -8.7, x1 = 9.5, z0 = -2.3, z1 = 7.6, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+  const x0 = -8.7, x1 = 9.5, z0 = -2.3, z1 = 9.7, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
   sueloConHueco(o, new THREE.Shape([[x0, -z1], [x1, -z1], [x1, -z0], [x0, -z0]].map(([a, b]) => new THREE.Vector2(a, b))), s.gravillaClara(), 0.01);
   for (const z of [z0, z1]) o.caja(x1 - x0 + 0.03, 0.045, 0.03, acero, mx, 0, z, 0.002);
   for (const x of [x0, x1]) o.caja(0.03, 0.045, z1 - z0 + 0.03, acero, x, 0, mz, 0.002);
   piscina(o);
-  reposera(o, -2.8, 5.75, true);
-  reposera(o, -2.8, 6.9, false);
-  o.cilindro(0.17, 0.17, 0.34, s.hormigon(), -3.15, 0.008, 6.32, 40);
-  o.copa(-3.2, 0.348, 6.3);
-  o.copa(-3.09, 0.348, 6.36);
+  reposera(o, 3.5, 7.4, true);
+  reposera(o, 3.5, 8.6, false);
+  o.cilindro(0.17, 0.17, 0.34, s.hormigon(), 3.85, 0.008, 8, 40);
+  o.copa(3.8, 0.348, 7.98);
+  o.copa(3.91, 0.348, 8.04);
   o.sumar(prado(PISO, 15, (x, z) => (x < x0 || x > x1 || z < z0 || z > z1), true));
 
-  const techo = armarRincones(o, { empotrada: pabellon, movil: terraza, circular: plaza });
+  const techo = armarRincones(o, { empotrada: pabellon, movil: terraza, circular: plaza, fogon: ronda });
 
   // Setos rectos, hileras de pasto y árboles livianos.
   o.sumar(
@@ -307,7 +330,7 @@ export function moderno(): Terreno {
     arbol(-7.4, PISO, -3.9, 4.8, 411, true), arbol(-3.9, PISO, -4.3, 5.2, 412, true),
     arbol(4.2, PISO, -4.1, 5, 413, true), arbol(7.9, PISO, -3.9, 4.6, 414, true),
   );
-  for (let i = 0; i < 4; i++) o.sumar(coiron(2.3, PISO, 5.75 + i * 0.5, 0.5, 420 + i));
+  for (let i = 0; i < 3; i++) o.sumar(coiron(2.3, PISO, 5.75 + i * 0.5, 0.5, 420 + i));
   for (const x of [-1.95, 2.15]) {
     o.caja(0.085, 0.5, 0.085, acero, x, 0, 7.4, 0.004);
     o.caja(0.092, 0.04, 0.092, o.led, x, 0.42, 7.4, 0.004).castShadow = false;

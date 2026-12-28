@@ -25,8 +25,13 @@ export interface Puesto {
   superficie: [number, number];
   giros?: number[];
   circular?: boolean;
+  // Fogón: se elige entero, y su altura (metros) cambia con cada modelo.
+  fogon?: boolean;
+  alto?: number;
+  fuego?: number;
   // Se puede dar la vuelta completa alrededor.
   libre?: boolean;
+  bajoTecho?: boolean;
 }
 
 export interface Ambiente { id: string; nombre: string; crear: () => Terreno }
@@ -127,18 +132,23 @@ export function crearEscena(
   );
   // Cada parrilla tiene su grupo, sus medidas y sus zonas para tocar.
   const toques: THREE.Mesh[] = [];
+  const medir360 = (p: Puesto) => {
+    const m = p.circular ? crearDiametro(p.superficie[0]) : crearMedidas(...p.superficie);
+    // En los fogones la medida va a la altura del borde.
+    if (p.fogon) m.position.set(0, Math.min(p.alto!, 0.96) - 0.905, p.circular ? 0 : p.superficie[1] / 2);
+    m.visible = false;
+    return m;
+  };
   const lugares = new Map(puestos.map((puesto) => {
     const grupo = new THREE.Group();
     grupo.position.set(puesto.lugar[0], 0, puesto.lugar[1]);
     grupo.rotation.y = puesto.giro;
-    const medidas = puesto.circular
-      ? crearDiametro(puesto.superficie[0]) : crearMedidas(...puesto.superficie);
-    const centroZ = puesto.circular ? 0 : -0.25;
-    medidas.visible = false;
+    const medidas = medir360(puesto);
+    const centroZ = puesto.circular || puesto.fogon ? 0 : -0.25;
     const fuego = new THREE.PointLight('#ff6a1f', puesto.circular ? 0.6 : 0.2, 1.8);
-    fuego.position.set(0, -0.06, centroZ);
+    fuego.position.set(0, puesto.fuego ?? -0.06, centroZ);
     // Cartel con el nombre, para la vista general.
-    const cartel = rotulo(puesto.nombre, 0, 1.25, puesto.circular ? 0 : 0.2);
+    const cartel = rotulo(puesto.nombre, 0, puesto.fogon ? puesto.alto! - 0.45 : 1.25, puesto.circular ? 0 : 0.2);
     cartel.scale.multiplyScalar(7);
     cartel.renderOrder = 5;
     grupo.add(medidas, fuego, cartel);
@@ -155,6 +165,7 @@ export function crearEscena(
       toques.push(zona);
     };
     puesto.espacios.forEach(([x], i) => {
+      if (puesto.fogon) return;
       if (!puesto.circular) return tocable([0.3, 0.05, 0.5], x / 1000, 0.02, centroZ, i);
       const a = puesto.giros![i] + Math.PI / 4;
       tocable([0.24, 0.05, 0.24], 0.38 * Math.cos(a), 0.02, -0.38 * Math.sin(a), i);
@@ -162,7 +173,7 @@ export function crearEscena(
     // El cuerpo completo también sirve para elegir esa parrilla.
     tocable([puesto.superficie[0] + 0.1, 0.85, puesto.superficie[1] + 0.1], 0, -0.46, centroZ);
 
-    const lugar = { puesto, grupo, medidas, cartel, espacio: 0 };
+    const lugar = { puesto, grupo, medidas, cartel, fuego, espacio: 0 };
     return [puesto.id, lugar] as [string, typeof lugar];
   }));
   let activo = lugares.get(puestos[0].id)!;
@@ -171,9 +182,10 @@ export function crearEscena(
 
   function marcarActivo() {
     const [x] = activo.puesto.espacios[activo.espacio];
-    const { circular, giros } = activo.puesto;
+    const { circular, giros, fogon } = activo.puesto;
+    marco.visible = !fogon;
     marco.geometry = circular ? marcoSector : marcoRecto;
-    marco.rotation.y = circular ? giros![activo.espacio] : 0;
+    marco.rotation.y = circular && giros ? giros[activo.espacio] : 0;
     marco.position.set(x / 1000, 0.03, circular ? 0 : -0.25);
     activo.grupo.add(marco);
     for (const l of lugares.values()) l.medidas.visible = conMedidas && l === activo;
@@ -202,11 +214,11 @@ export function crearEscena(
     const { retrato, lugar, giro } = activo.puesto;
     const eje = new THREE.Vector3(0, 1, 0);
     if (v === 'panorama') {
-      // Se aleja lo justo para que entren las tres a lo ancho.
+      // Se aleja lo justo para que entren todas a lo ancho; el fogón está más cerca de la cámara.
       const mitad = Math.tan((camara.fov * Math.PI) / 360) * camara.aspect;
       const { direccion, mira: hacia } = actual.terreno.panorama ?? { direccion: [0.02, 0.33, 0.94], mira: [0.4, 0.45, 1.9] };
       const mira = new THREE.Vector3(...hacia);
-      const lejos = Math.min(Math.max(6.7 / mitad + 1, 12.5), 46);
+      const lejos = Math.min(Math.max(6.7 / mitad + 1, 6.3 / mitad + 5.3, 12.5), 46);
       return { mira, desde: new THREE.Vector3(...direccion).normalize().multiplyScalar(lejos).add(mira) };
     }
     const direccion: Trio = v === 'frente' ? [0, 0.2, 1] : v === 'arriba' ? [0, 1, 0.12] : retrato.direccion;
@@ -269,6 +281,14 @@ export function crearEscena(
     cuadros = suma = 0;
   }
 
+  // Las etiquetas de medida ocupan siempre 26 píxeles de alto.
+  function escalarCotas() {
+    const alEtiqueta = (26 / (contenedor.clientHeight || 600)) * 2 * Math.tan((camara.fov * Math.PI) / 360);
+    for (const l of lugares.values()) l.medidas.traverse((e) => {
+      if (e instanceof THREE.Sprite) e.scale.multiplyScalar(alEtiqueta / e.scale.y);
+    });
+  }
+
   function ajustar() {
     const { clientWidth: ancho, clientHeight: alto } = contenedor;
     if (!ancho || !alto) return;
@@ -276,11 +296,7 @@ export function crearEscena(
     acabado.medida(ancho, alto);
     camara.aspect = ancho / alto;
     camara.updateProjectionMatrix();
-    // Las etiquetas de medida ocupan siempre 26 píxeles de alto.
-    const alEtiqueta = (26 / alto) * 2 * Math.tan((camara.fov * Math.PI) / 360);
-    for (const l of lugares.values()) l.medidas.traverse((e) => {
-      if (e instanceof THREE.Sprite) e.scale.multiplyScalar(alEtiqueta / e.scale.y);
-    });
+    escalarCotas();
     if (!movida) mover(vista, true);
     sucio = true;
   }
@@ -331,10 +347,21 @@ export function crearEscena(
     if (techo) {
       const { position: c } = camara;
       const alBorde = c.y * (1 - (c.z - techo.borde) / (c.z + 0.25));
-      techo.objeto.visible = vista === 'panorama' || activo !== lugares.get(puestos[0].id)
+      techo.objeto.visible = vista === 'panorama' || !activo.puesto.bajoTecho
         || (c.z > techo.borde && alBorde < techo.alto);
     }
+    apartarCampana();
     dibujar(!moviendo);
+  }
+  // Mirando desde arriba, la campana de la parrilla elegida taparía la parrilla.
+  function apartarCampana() {
+    const { position: c } = camara;
+    for (const l of lugares.values()) {
+      const { x, z } = l.grupo.position;
+      const encima = c.y > 1.3 * Math.hypot(c.x - x, c.z - z + 0.25);
+      for (const o of l.grupo.children)
+        if (o.userData.campana) o.visible = vista === 'panorama' || l !== activo || !encima;
+    }
   }
   // Primero se preparan los materiales; mientras, se avisa.
   let turno = 0;
@@ -385,6 +412,7 @@ export function crearEscena(
       // De milímetros (z arriba) a metros en pantalla (y arriba).
       modelo.position.set(x / 1000, z / 1000, -y / 1000);
       modelo.rotation.y = giro;
+      modelo.userData.campana = pieza.codigo === 'Q-006';
       lugares.get(id)!.grupo.add(modelo);
       sombrear();
       return modelo;
@@ -401,9 +429,23 @@ export function crearEscena(
       if (activo.puesto.id === id && iniciada && vista !== 'panorama') return;
       activo = lugares.get(id)!;
       marcarActivo();
-      // Al abrir se ven las tres; después la cámara viaja a la elegida.
+      // Al abrir se ven todas; después la cámara viaja a la elegida.
       if (iniciada) mover(vista === 'panorama' ? 'perspectiva' : vista);
       iniciada = true;
+    },
+    // El fogón cambió de modelo: nuevas medidas y encuadre.
+    renovar(id: string, ficha: Pick<Puesto, 'superficie' | 'alto' | 'fuego' | 'circular' | 'retrato'>) {
+      const l = lugares.get(id)!;
+      Object.assign(l.puesto, ficha);
+      l.medidas.removeFromParent();
+      l.medidas = medir360(l.puesto);
+      l.grupo.add(l.medidas);
+      l.cartel.position.y = ficha.alto! - 0.45;
+      l.fuego.position.y = ficha.fuego!;
+      const viendo = activo === l && iniciada && vista !== 'panorama';
+      escalarCotas();
+      marcarActivo();
+      if (viendo) mover(vista);
     },
     verDesde: (v: Vista) => mover(v),
     cambiarAmbiente(id: string) {

@@ -4,7 +4,7 @@ import type { Pieza } from '../pieza';
 import { crearModelo } from './modelos';
 
 // Dibuja una imagen pequeña de cada pieza para el panel.
-export function crearMiniaturas(piezas: Pieza[], alListar: (p: Pieza, url: string) => void) {
+export async function crearMiniaturas(piezas: Pieza[], alListar: (p: Pieza, url: string) => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(280, 200);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -14,6 +14,8 @@ export function crearMiniaturas(piezas: Pieza[], alListar: (p: Pieza, url: strin
   const camara = new THREE.PerspectiveCamera(28, 1.4, 0.01, 20);
 
   for (const pieza of piezas) {
+    // De a una, para no trabar la página al abrir.
+    await new Promise((listo) => setTimeout(listo));
     const modelo = crearModelo(pieza);
     escena.add(modelo);
     const esfera = new THREE.Box3().setFromObject(modelo).getBoundingSphere(new THREE.Sphere());

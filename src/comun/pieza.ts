@@ -12,4 +12,8 @@ export interface Pieza {
   encaje: { tipo: 'casete' } | { tipo: 'fija'; posicion: Punto };
   // Código de otra pieza que se agrega obligatoriamente junto a esta.
   incluye?: string;
+  // Accesorio propio de un solo modelo de fogón (su código).
+  para?: string;
+  // De un mismo grupo solo se puede usar uno a la vez.
+  grupo?: string;
 }

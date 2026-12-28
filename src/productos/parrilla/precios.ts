@@ -2,7 +2,8 @@
 // La página es pública: poner solo precios de venta, nunca costos.
 export const precios: Record<string, number> = {
   // Base de cada modelo
-  'Q-001': 450000, // Empotrada: bandeja y bastidor
+  'Q-012': 180000, // Empotrada en ladrillo: solo bastidor
+  'Q-001': 450000, // Empotrada con bandeja: bandeja, bastidor y patas
   'M-001': 320000, // Móvil: cuerpo con patas y ruedas
   'C-001': 690000, // Circular 360: brasero, pedestal y ruedas
 
@@ -16,9 +17,11 @@ export const precios: Record<string, number> = {
 
   // Accesorios
   'Q-005': 140000, // Elevador con manivela
+  'Q-005B': 140000, // El mismo, para la bandeja
   'Q-006': 280000, // Campana
   'Q-007': 190000, // Espiedo motorizado
   'Q-011': 70000, // Mesón de madera
+  'Q-011B': 70000, // El mismo, con patas
 
   // Circular 360: sectores
   'C-006': 75000, // Rejilla radial
@@ -35,6 +38,37 @@ export const precios: Record<string, number> = {
   'C-014': 75000, // Mesón lateral
   'C-015': 150000, // Elevador
   'C-017': 65000, // Tridente con anclaje
+
+  // Fogones completos (estructura incluida)
+  F01: 290000, // Origami
+  F02: 420000, // Zen
+  F03: 380000, // Nativo
+  F04: 590000, // Lounge
+  F05: 350000, // Social
+  F06: 520000, // Refugio
+  F07: 460000, // Zero Inox
+
+  // Fogones: accesorios
+  'F01-04': 55000, // Origami: parrilla
+  'F01-05': 25000, // Origami: bandeja de cenizas
+  'F01-06': 40000, // Origami: tapa
+  'F02-05': 60000, // Zen: rejilla
+  'F02-06': 35000, // Zen: acento bronce
+  'F03-04': 70000, // Nativo: mini parrilla con brazo
+  'F03-05': 55000, // Nativo: tapa
+  'F04-04': 50000, // Lounge: tapa
+  'F04-05': 65000, // Lounge: parrilla
+  'F04-06': 45000, // Lounge: moldura bronce
+  'F05-04': 85000, // Social: parrilla de brazo
+  'F05-05': 75000, // Social: plancha
+  'F05-06': 35000, // Social: soporte de olla
+  'F05-07': 45000, // Social: canastillo
+  'F06-05': 50000, // Refugio: rejilla
+  'F06-06': 30000, // Refugio: bandeja
+  'F07-06': 30000, // Zero Inox: bandeja
+  'F07-07': 65000, // Zero Inox: parrilla
+  'F07-08': 35000, // Zero Inox: banda bronce
+  'F07-09': 95000, // Zero Inox: plancha anular
 };
 
 // Número que recibe las cotizaciones (código de país, sin + ni espacios).
