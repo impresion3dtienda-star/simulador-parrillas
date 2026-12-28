@@ -89,3 +89,7 @@ TypeScript, Vite y Three.js. Publicación en GitHub Pages. Instalable en el tel�
 - Precio del tamaño y de cada pieza.
 - Materiales, colores y terminaciones disponibles, y si cambian el precio.
 - Número de WhatsApp que recibe las cotizaciones.
+
+## Prueba "Ver en mi patio" (realidad aumentada)
+
+`prueba-patio/` es una página aparte, sin enlace desde el simulador: muestra la empotrada con bandeja con la cámara del teléfono, a tamaño real. Usa el visor de Apple (`bandeja.usdz`) y el de Google (`bandeja.glb`). Los dos archivos se crean con `prueba-patio/generar.ts` a partir de las mismas piezas del simulador; si cambian las piezas, hay que generarlos de nuevo.

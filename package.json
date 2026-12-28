@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && vite build prueba-patio --config vite.config.ts --outDir ../dist/prueba-patio --emptyOutDir",
     "preview": "vite preview",
     "publicar": "node publicar.mjs"
   },
