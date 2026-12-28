@@ -1,6 +1,6 @@
 # Simulador de parrillas 3D
 
-Borrador para revisar. Hechas las etapas 1 y 2: vista 3D y panel en pestañas (Parrilla, Accesorios, Resumen), piezas modeladas en el código con referencia a parrillas del mercado y ambiente de quincho.
+Borrador para revisar. Hechas las etapas 1 y 2: vista 3D y panel por pasos (1 Producto, 2 Parrillas, 3 Accesorios) con el total y el botón Cotizar siempre a la vista (`pedido.ts`), piezas modeladas en el código con referencia a parrillas del mercado y ambiente de quincho.
 
 Para probarlo en el computador: `npm run dev` y abrir http://localhost:5173
 

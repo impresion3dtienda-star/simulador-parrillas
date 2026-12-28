@@ -19,7 +19,7 @@ export const AVISO = 'Cotización referencial con precios de ejemplo. Diseño y 
 
 export function mensajeWhatsapp(numero: string, c: Cotizacion) {
   const texto = [
-    'Hola, quiero cotizar:',
+    'Hola, quiero cotizar este pedido:',
     c.modelo,
     '',
     ...c.lineas.map((l) => `• ${l.nombre} (${l.detalle}): ${l.valor}`),

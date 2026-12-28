@@ -390,19 +390,20 @@ export function crearEscena(
       const lugar = camara.position.clone(), mira = controles.target.clone();
       // En la vista general, la foto se acerca a la parrilla elegida.
       const general = vista === 'panorama';
-      if (general) {
-        const e = encuadrar('perspectiva');
+      // Si la cámara va en camino, la foto se toma desde donde llegará.
+      const e = general ? encuadrar('perspectiva') : destino && { desde: destino, mira: objetivo };
+      if (e) {
         camara.position.copy(e.desde);
         camara.lookAt(e.mira);
         camara.updateMatrixWorld();
-        lugares.forEach((l) => (l.cartel.visible = false));
       }
+      if (general) lugares.forEach((l) => (l.cartel.visible = false));
       dibujar();
       const datos = renderer.domElement.toDataURL('image/jpeg', 0.85);
-      if (general) {
+      if (e) {
         camara.position.copy(lugar);
         camara.lookAt(mira);
-        lugares.forEach((l) => (l.cartel.visible = true));
+        if (general) lugares.forEach((l) => (l.cartel.visible = true));
         dibujar();
       }
       return { datos, proporcion: camara.aspect };

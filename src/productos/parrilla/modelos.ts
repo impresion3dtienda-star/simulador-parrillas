@@ -56,7 +56,7 @@ export const modelos: Modelo[] = [
   {
     // La misma parrilla sin obra: se ve la bandeja completa.
     id: 'bandeja',
-    detalle: 'Con bandeja de acero · superficie 90 × 50 cm',
+    detalle: 'Empotrada con bandeja · superficie 90 × 50 cm',
     base: baseBandeja, accesorios: accesoriosBandeja, opciones,
     ocultos: [],
     espacios,

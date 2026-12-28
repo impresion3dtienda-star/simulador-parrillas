@@ -7,7 +7,10 @@ interface Opciones {
   base?: Pieza;
   // Se elige un fogón entero en vez de piezas por espacio.
   fogon?: boolean;
-  alCotizar: (c: Cotizacion, enviar: boolean) => void;
+  // Algo cambió: hay que actualizar el total.
+  alCambiar: () => void;
+  // Se tocó un paso.
+  alAbrir: (paso: number) => void;
   precios: Record<string, number>;
   opciones: Pieza[];
   // La pieza elegida y lo que ella incluye.
@@ -35,7 +38,7 @@ function seccion(padre: HTMLElement, titulo: string, clase: string) {
   return cuerpo;
 }
 
-function tarjeta(pieza: Pieza, imagenes: Map<string, HTMLImageElement[]>) {
+function tarjeta(pieza: Pieza, precio: string, imagenes: Map<string, HTMLImageElement[]>) {
   const boton = crear('button', 'tarjeta');
   boton.type = 'button';
   const imagen = crear('img');
@@ -45,23 +48,61 @@ function tarjeta(pieza: Pieza, imagenes: Map<string, HTMLImageElement[]>) {
     imagen,
     crear('strong', '', pieza.nombre),
     crear('small', '', `${Math.round(ancho / 10)} × ${Math.round(fondo / 10)} cm`),
+    crear('b', '', precio),
+    crear('em'),
   );
   imagenes.set(pieza.codigo, [imagen]);
   return boton;
+}
+
+function marcar(boton: HTMLElement, si: boolean, textoSi: string, textoNo: string) {
+  boton.setAttribute('aria-pressed', String(si));
+  boton.querySelector('em')!.textContent = si ? `✓ ${textoSi}` : textoNo;
+}
+
+// Nombre de cada lugar, de izquierda a derecha.
+const nombreLugar = (i: number, cuantos: number) =>
+  (cuantos === 3 ? ['Izquierda', 'Centro', 'Derecha'] : cuantos === 2 ? ['Izquierda', 'Derecha'] : [])[i] ?? `Sector ${i + 1}`;
+
+// Tarjetas para elegir el producto; se comparten entre todos los paneles.
+export function crearProductos(
+  productos: { id: string; nombre: string; detalle: string }[], alElegir: (id: string) => void,
+) {
+  const caja = crear('section');
+  const lista = crear('div', 'productos');
+  caja.append(crear('h2', '', '¿Qué quieres armar?'), lista);
+  const tarjetas = productos.map(({ id, nombre, detalle }) => {
+    const boton = crear('button', 'producto');
+    boton.type = 'button';
+    const imagen = crear('img');
+    imagen.alt = '';
+    const texto = crear('span');
+    texto.append(crear('strong', '', nombre), crear('small', '', detalle));
+    boton.append(imagen, texto, crear('em'));
+    boton.addEventListener('click', () => alElegir(id));
+    lista.append(boton);
+    return { id, boton, imagen };
+  });
+  return {
+    caja,
+    marcar: (id: string) => tarjetas.forEach((t) => marcar(t.boton, t.id === id, 'Elegido', '')),
+    ponerImagen: (id: string, url: string) => tarjetas.forEach((t) => t.id === id && (t.imagen.src = url)),
+  };
 }
 
 export function crearPanel(o: Opciones) {
   const imagenes = new Map<string, HTMLImageElement[]>();
   let activo = 0;
 
-  // Pestañas.
+  // Pasos.
   const nav = crear('nav');
   o.contenedor.append(nav);
-  const paginas = [o.fogon ? 'Modelo' : 'Parrilla', 'Accesorios', 'Resumen'].map((nombre, i) => {
-    const boton = crear('button', '', nombre);
+  const paginas = ['Producto', o.fogon ? 'Modelo' : 'Parrillas', 'Accesorios'].map((nombre, i) => {
+    const boton = crear('button');
+    boton.append(crear('i', '', String(i + 1)), nombre);
     boton.type = 'button';
     const pagina = crear('div');
-    boton.addEventListener('click', () => abrir(i));
+    boton.addEventListener('click', () => o.alAbrir(i));
     nav.append(boton);
     o.contenedor.append(pagina);
     return { boton, pagina };
@@ -72,37 +113,34 @@ export function crearPanel(o: Opciones) {
       pagina.hidden = i !== n;
     });
   }
-  const [parrilla, adicionales, resumen] = paginas.map((p) => p.pagina);
-  const lista = seccion(resumen, 'Tu configuración', 'resumen');
+  const [producto, parrilla, adicionales] = paginas.map((p) => p.pagina);
   let cotizacion: Cotizacion;
-  const acciones = crear('div', 'acciones');
-  for (const [texto, enviar] of [['Enviar por WhatsApp', true], ['Descargar PDF', false]] as const) {
-    const boton = crear('button', enviar ? 'principal' : '', texto);
-    boton.type = 'button';
-    boton.addEventListener('click', () => o.alCotizar(cotizacion, enviar));
-    acciones.append(boton);
-  }
-  resumen.append(acciones);
 
-  const espacios = seccion(parrilla, '1 · Elige el espacio', 'espacios');
+  const lugar = (i: number) => nombreLugar(i, o.seleccion.length);
+  const precio = (pieza: Pieza) => pesos(total(o.contenido(pieza), o.precios));
+  const espacios = seccion(parrilla, '¿Qué parte quieres cambiar?', 'espacios');
   const botonesEspacio = o.seleccion.map((_, i) => {
     const boton = crear('button', 'espacio');
     boton.type = 'button';
-    boton.addEventListener('click', () => elegir(i));
+    boton.addEventListener('click', () => {
+      elegir(i);
+      o.alAbrir(1);
+    });
     espacios.append(boton);
     return boton;
   });
 
   espacios.parentElement!.hidden = !!o.fogon;
 
-  const catalogo = seccion(parrilla, o.fogon ? 'Elige tu fogón' : '2 · Elige la pieza', 'rejilla');
+  const catalogo = seccion(parrilla, o.fogon ? 'Elige tu fogón' : 'Elige la pieza', 'rejilla');
   const tarjetas = o.opciones.map((pieza) => {
-    const boton = tarjeta(pieza, imagenes);
+    const boton = tarjeta(pieza, precio(pieza), imagenes);
+    if (pieza.incluye) boton.querySelector('small')!.textContent += ' · con canaleta';
     boton.addEventListener('click', () => poner(pieza));
     catalogo.append(boton);
     return [pieza, boton] as const;
   });
-  const vaciar = crear('button', 'vaciar', 'Dejar espacio vacío');
+  const vaciar = crear('button', 'vaciar', 'Dejar esta parte vacía');
   vaciar.type = 'button';
   vaciar.addEventListener('click', () => poner(undefined));
   if (!o.fogon) catalogo.append(vaciar);
@@ -115,7 +153,7 @@ export function crearPanel(o: Opciones) {
     o.alAlternar(pieza, si);
   };
   const botonesExtra = o.accesorios.map((pieza) => {
-    const boton = tarjeta(pieza, imagenes);
+    const boton = tarjeta(pieza, precio(pieza), imagenes);
     boton.addEventListener('click', () => {
       const si = !o.activos.has(pieza.codigo);
       // Los que ocupan el mismo lugar se reemplazan entre sí.
@@ -123,52 +161,44 @@ export function crearPanel(o: Opciones) {
         if (p.para === pieza.para && p.grupo === pieza.grupo && o.activos.has(p.codigo)) alternar(p, false);
       alternar(pieza, si);
       pintar();
+      o.alAbrir(2);
     });
     extras.append(boton);
     return [pieza, boton] as const;
   });
 
-  function fila(nombre: string, detalle: string, valor: string, clase = '') {
-    if (!clase) cotizacion.lineas.push({ nombre, detalle, valor });
-    const f = crear('p', clase);
-    const texto = crear('span', '', nombre);
-    texto.append(crear('small', '', detalle));
-    f.append(texto, crear('b', '', valor));
-    lista.append(f);
-  }
-
   function pintar() {
-    lista.replaceChildren();
     cotizacion = { modelo: '', lineas: [], total: '' };
     const elegidas: Pieza[] = [];
     const sumar = (pieza: Pieza, detalle: string) => {
       elegidas.push(pieza);
       const precio = o.precios[pieza.codigo];
-      fila(pieza.nombre, detalle, precio === undefined ? 'A confirmar' : pesos(precio));
+      cotizacion.lineas.push({ nombre: pieza.nombre, detalle, valor: precio === undefined ? 'A confirmar' : pesos(precio) });
     };
     if (o.base) sumar(o.base, 'Base');
     o.seleccion.forEach((pieza, i) => {
       if (!pieza) return;
-      for (const p of o.contenido(pieza)) sumar(p, o.fogon ? 'Fogón' : `Espacio ${i + 1}`);
+      for (const p of o.contenido(pieza)) sumar(p, o.fogon ? 'Fogón' : lugar(i));
     });
     for (const pieza of o.accesorios)
       if (corresponde(pieza) && o.activos.has(pieza.codigo)) sumar(pieza, 'Accesorio');
-    fila('Total', 'Referencial · precios de ejemplo', pesos(total(elegidas, o.precios)), 'total');
     cotizacion.total = pesos(total(elegidas, o.precios));
 
     botonesEspacio.forEach((boton, i) => {
       boton.replaceChildren(
-        crear('b', '', `Espacio ${i + 1}`),
+        crear('b', '', lugar(i)),
         crear('span', '', o.seleccion[i]?.nombre ?? 'Vacío'),
       );
       boton.setAttribute('aria-pressed', String(i === activo));
     });
     for (const [pieza, boton] of botonesExtra) {
       boton.hidden = !corresponde(pieza);
-      boton.setAttribute('aria-pressed', String(o.activos.has(pieza.codigo)));
+      marcar(boton, o.activos.has(pieza.codigo), 'Agregado', '+ Agregar');
     }
     for (const [pieza, boton] of tarjetas)
-      boton.setAttribute('aria-pressed', String(o.seleccion[activo] === pieza));
+      marcar(boton, o.seleccion[activo] === pieza, 'Elegida', 'Elegir');
+    if (!o.fogon) catalogo.previousElementSibling!.textContent = `Elige la pieza · ${lugar(activo)}`;
+    o.alCambiar();
   }
 
   function elegir(i: number) {
@@ -181,16 +211,18 @@ export function crearPanel(o: Opciones) {
     o.seleccion[activo] = pieza;
     pintar();
     o.alPoner(activo, pieza);
+    o.alAbrir(1);
   }
 
-  paginas[1].boton.hidden = o.accesorios.length === 0;
+  paginas[2].boton.hidden = o.accesorios.length === 0;
   abrir(0);
   elegir(0);
   return {
-    elegir(i: number) {
-      abrir(0);
-      elegir(i);
-    },
+    elegir,
+    abrir,
+    producto,
+    ultimo: o.accesorios.length ? 2 : 1,
+    cotizacion: () => cotizacion,
     ponerImagen(pieza: Pieza, url: string) {
       imagenes.get(pieza.codigo)?.forEach((img) => (img.src = url));
     },
