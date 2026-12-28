@@ -6,6 +6,7 @@ export const precios: Record<string, number> = {
   'Q-001': 385000, // Empotrada con bandeja: bandeja, bastidor y patas
   'M-001': 297000, // Móvil: cuerpo con patas y ruedas
   'C-001': 690000, // Circular 360: brasero, pedestal y ruedas
+  'P360-65-01': 390000, // Cuadrada 360: patas, caja de fuego, rejilla de brasas y cenicero
 
   // Piezas de cada espacio
   'Q-002': 49500, // Rejilla de varillas redondas
@@ -38,6 +39,19 @@ export const precios: Record<string, number> = {
   'C-014': 75000, // Mesón lateral
   'C-015': 150000, // Elevador
   'C-017': 65000, // Tridente con anclaje
+
+  // Cuadrada 360: parrillas
+  'P360-65-07': 45000, // Varillas
+  'P360-65-09': 60000, // Perfiles en V
+  'P360-65-08': 55000, // Plancha
+
+  // Cuadrada 360: accesorios
+  'P360-65-06': 85000, // Marco superior
+  'P360-65-10': 15000, // Tres ganchos
+  'P360-65-11': 18000, // Pincho para piña
+  'P360-65-12': 75000, // Espiedo manual
+  'P360-65-13': 35000, // Canastillo colgante
+  'P360-65-14': 25000, // Soporte de olla
 
   // Fogones completos (estructura incluida)
   F01: 290000, // Origami

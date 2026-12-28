@@ -1,13 +1,16 @@
 // Borra objetos con inteligencia artificial (LaMa) dentro del mismo teléfono. La foto no sale de aquí.
 // Trabaja aparte para que la pantalla no se quede pegada.
-import * as ort from 'onnxruntime-web/webgpu';
-import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
+// Se usa el motor simple (sin tarjeta gráfica): el otro hace que Safari de iOS 26 agote la memoria
+// y cierre la página. https://github.com/microsoft/onnxruntime/issues/26827
+import * as ort from 'onnxruntime-web/wasm';
+import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
+import mjs from 'onnxruntime-web/ort-wasm-simd-threaded.mjs?url';
 
+const PESO = 36931151; // bytes de lama.onnx
 const LADO = 512; // el modelo trabaja siempre con una imagen de 512 × 512
 export type Pedido = { tipo: 'preparar'; modelo: string } | { tipo: 'borrar'; data: Uint8ClampedArray; mascara: Uint8Array };
 export type Aviso =
-  | { tipo: 'avance'; parte: number } | { tipo: 'lista'; motor: string }
+  | { tipo: 'avance'; parte: number } | { tipo: 'lista' }
   | { tipo: 'imagen'; data: Uint8ClampedArray } | { tipo: 'error'; texto: string };
 
 const decir = (a: Aviso) => postMessage(a);
@@ -20,18 +23,17 @@ async function bajar(url: string) {
   if (guardado) return new Uint8Array(await guardado.arrayBuffer());
   const r = await fetch(url);
   if (!r.ok || !r.body) throw new Error(`descarga ${r.status}`);
-  const total = 36931151, partes: Uint8Array[] = [];
+  // Se escribe directo en su lugar definitivo, para no tener copias.
+  const todo = new Uint8Array(PESO);
   let van = 0;
   for (const lector = r.body.getReader(); ;) {
     const { done, value } = await lector.read();
     if (done) break;
-    partes.push(value);
+    todo.set(value, van);
     van += value.length;
-    decir({ tipo: 'avance', parte: Math.min(1, van / total) });
+    decir({ tipo: 'avance', parte: van / PESO });
   }
-  const todo = new Uint8Array(van);
-  let p = 0;
-  for (const t of partes) { todo.set(t, p); p += t.length; }
+  if (van !== PESO) throw new Error('descarga incompleta');
   await caja?.put(url, new Response(todo)).catch(() => {});
   return todo;
 }
@@ -40,17 +42,13 @@ async function preparar(modelo: string) {
   if (sesion) return;
   ort.env.wasm.wasmPaths = { wasm: new URL(wasm, self.location.href).href, mjs: new URL(mjs, self.location.href).href };
   ort.env.logLevel = 'error';
-  const datos = await bajar(modelo);
-  const abrir = (motor: string) => ort.InferenceSession.create(datos, { executionProviders: [motor], extra: { session: { disable_quant_qdq: '1' } } });
-  let motor = 'gpu' in navigator ? 'webgpu' : 'wasm';
-  try {
-    sesion = await abrir(motor);
-  } catch (error) {
-    if (motor === 'wasm') throw error;
-    motor = 'wasm';
-    sesion = await abrir(motor);
-  }
-  decir({ tipo: 'lista', motor });
+  ort.env.wasm.numThreads = 1;
+  // Con estos ajustes el modelo queda comprimido en memoria: 350 MB en total, en vez de 940.
+  sesion = await ort.InferenceSession.create(await bajar(modelo), {
+    executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false,
+    extra: { session: { disable_prepacking: '1' } },
+  });
+  decir({ tipo: 'lista' });
 }
 
 async function borrar(data: Uint8ClampedArray, mascara: Uint8Array) {

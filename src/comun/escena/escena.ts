@@ -25,6 +25,8 @@ export interface Puesto {
   superficie: [number, number];
   giros?: number[];
   circular?: boolean;
+  // Parrilla centrada en su lugar: ancho y fondo de cada módulo. Su altura va en los espacios.
+  casete?: [number, number];
   // Fogón: se elige entero, y su altura (metros) cambia con cada modelo.
   fogon?: boolean;
   alto?: number;
@@ -130,12 +132,19 @@ export function crearEscena(
   const marcoSector = new THREE.BufferGeometry().setFromPoints(
     contorno.flatMap((p, i) => [p, contorno[(i + 1) % contorno.length]]),
   );
+  const marcos = new Map<Puesto, THREE.BufferGeometry>();
+  const marcoDe = (p: Puesto) => {
+    if (!p.casete) return p.circular ? marcoSector : marcoRecto;
+    if (!marcos.has(p)) marcos.set(p, new THREE.EdgesGeometry(new THREE.BoxGeometry(p.casete[0], 0.05, p.casete[1])));
+    return marcos.get(p)!;
+  };
   // Cada parrilla tiene su grupo, sus medidas y sus zonas para tocar.
   const toques: THREE.Mesh[] = [];
   const medir360 = (p: Puesto) => {
     const m = p.circular ? crearDiametro(p.superficie[0]) : crearMedidas(...p.superficie);
     // En los fogones la medida va a la altura del borde.
     if (p.fogon) m.position.set(0, Math.min(p.alto!, 0.96) - 0.905, p.circular ? 0 : p.superficie[1] / 2);
+    if (p.casete) m.position.set(0, p.espacios[0][2] / 1000, p.superficie[1] / 2);
     m.visible = false;
     return m;
   };
@@ -144,9 +153,9 @@ export function crearEscena(
     grupo.position.set(puesto.lugar[0], 0, puesto.lugar[1]);
     grupo.rotation.y = puesto.giro;
     const medidas = medir360(puesto);
-    const centroZ = puesto.circular || puesto.fogon ? 0 : -0.25;
+    const centroZ = puesto.circular || puesto.fogon || puesto.casete ? 0 : -0.25;
     const fuego = new THREE.PointLight('#ff6a1f', puesto.circular ? 0.6 : 0.2, 1.8);
-    fuego.position.set(0, puesto.fuego ?? -0.06, centroZ);
+    fuego.position.set(0, puesto.fuego ?? (puesto.casete ? puesto.espacios[0][2] / 1000 - 0.04 : -0.06), centroZ);
     // Cartel con el nombre, para la vista general.
     const cartel = rotulo(puesto.nombre, 0, puesto.fogon ? puesto.alto! - 0.45 : 1.25, puesto.circular ? 0 : 0.2);
     cartel.scale.multiplyScalar(7);
@@ -164,14 +173,15 @@ export function crearEscena(
       zona.userData = { id: puesto.id, espacio };
       toques.push(zona);
     };
-    puesto.espacios.forEach(([x], i) => {
+    puesto.espacios.forEach(([x, , z], i) => {
       if (puesto.fogon) return;
+      if (puesto.casete) return tocable([puesto.casete[0], 0.05, puesto.casete[1]], x / 1000, z / 1000 + 0.02, 0, i);
       if (!puesto.circular) return tocable([0.3, 0.05, 0.5], x / 1000, 0.02, centroZ, i);
       const a = puesto.giros![i] + Math.PI / 4;
       tocable([0.24, 0.05, 0.24], 0.38 * Math.cos(a), 0.02, -0.38 * Math.sin(a), i);
     });
     // El cuerpo completo también sirve para elegir esa parrilla.
-    tocable([puesto.superficie[0] + 0.1, 0.85, puesto.superficie[1] + 0.1], 0, -0.46, centroZ);
+    tocable([puesto.superficie[0] + 0.1, 0.85 + (puesto.casete ? puesto.espacios[0][2] / 1000 : 0), puesto.superficie[1] + 0.1], 0, puesto.casete ? -0.53 : -0.46, centroZ);
 
     const lugar = { puesto, grupo, medidas, cartel, fuego, espacio: 0 };
     return [puesto.id, lugar] as [string, typeof lugar];
@@ -181,12 +191,12 @@ export function crearEscena(
   let iniciada = false;
 
   function marcarActivo() {
-    const [x] = activo.puesto.espacios[activo.espacio];
-    const { circular, giros, fogon } = activo.puesto;
+    const [x, , z] = activo.puesto.espacios[activo.espacio];
+    const { circular, giros, fogon, casete } = activo.puesto;
     marco.visible = !fogon;
-    marco.geometry = circular ? marcoSector : marcoRecto;
+    marco.geometry = marcoDe(activo.puesto);
     marco.rotation.y = circular && giros ? giros[activo.espacio] : 0;
-    marco.position.set(x / 1000, 0.03, circular ? 0 : -0.25);
+    marco.position.set(x / 1000, z / 1000 + 0.03, circular || casete ? 0 : -0.25);
     activo.grupo.add(marco);
     for (const l of lugares.values()) l.medidas.visible = conMedidas && l === activo;
     sucio = true;

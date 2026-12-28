@@ -151,6 +151,11 @@ export function crearPanel(o: Opciones) {
   const alternar = (pieza: Pieza, si: boolean) => {
     si ? o.activos.add(pieza.codigo) : o.activos.delete(pieza.codigo);
     o.alAlternar(pieza, si);
+    // Lo que cuelga de otro accesorio lo agrega; al quitar uno, se va también lo que depende de él.
+    for (const p of o.accesorios) {
+      if (si && p.codigo === pieza.requiere && !o.activos.has(p.codigo)) alternar(p, true);
+      if (!si && p.requiere === pieza.codigo && o.activos.has(p.codigo)) alternar(p, false);
+    }
   };
   const botonesExtra = o.accesorios.map((pieza) => {
     const boton = tarjeta(pieza, precio(pieza), imagenes);

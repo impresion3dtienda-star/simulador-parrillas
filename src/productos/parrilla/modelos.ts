@@ -5,6 +5,7 @@ import { cuerpoMovil } from './piezas/cuerpoMovil';
 import { rejillaV } from './piezas/rejillaV';
 import { conBandeja, enLadrillo, espacios, opciones, seleccionInicial } from './parrilla';
 import { modeloFogon } from '../fogones/modeloFogon';
+import { modeloCuadrada } from '../parrillaCuadrada/modeloCuadrada';
 import { modelo360 } from '../parrilla360/modelo360';
 
 export interface Modelo {
@@ -17,6 +18,8 @@ export interface Modelo {
   // En la circular, los espacios son sectores girados.
   giros?: number[];
   circular?: boolean;
+  // Parrilla centrada en su lugar: ancho y fondo (metros) de cada módulo.
+  casete?: [number, number];
   fogon?: boolean;
   alto?: number;
   fuego?: number;
@@ -83,5 +86,6 @@ export const modelos: Modelo[] = [
     retrato: { direccion: [0.5, 0.34, 0.8], mira: [0.1, -0.3, -0.25], distancia: 3.1 },
   },
   modelo360,
+  modeloCuadrada,
   modeloFogon,
 ];

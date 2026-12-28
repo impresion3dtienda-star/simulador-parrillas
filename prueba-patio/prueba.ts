@@ -2,6 +2,7 @@ import './prueba.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { pasoInterrumpido } from './borrador';
 import { abrirCamara } from './camara';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -64,6 +65,9 @@ const avisarSinCamara = () => {
 };
 addEventListener('hashchange', avisarSinCamara);
 avisarSinCamara();
+// La vez anterior el teléfono cerró la página mientras se borraba algo.
+const paso = pasoInterrumpido();
+if (paso) $('aviso').textContent = `La vez pasada el teléfono cerró la página al quitar algo (paso: ${paso}). Puedes seguir sin usar esa opción.`;
 
 // Vista para girarla en la misma página.
 const vista = $('vista');

@@ -192,7 +192,8 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
       }
       producto.visible = !!p;
     }
-    renderer.render(escena, camara);
+    // Mientras se borra no hay nada en 3D que mostrar: se deja el teléfono libre.
+    if (!borrando) renderer.render(escena, camara);
   }
   renderer.setAnimationLoop(cuadro);
 
@@ -275,6 +276,8 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     borrando = si;
     caja.classList.toggle('borrando', si);
     producto.visible = !si;
+    if (si) renderer.render(escena, camara);
+    else borrador?.soltar();
     if (si) indicar('Encierra con el dedo todo lo que quieres quitar, con sus patas y su sombra');
   }
   soltarImagen();

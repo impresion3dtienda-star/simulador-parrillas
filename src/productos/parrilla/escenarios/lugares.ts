@@ -9,6 +9,8 @@ export const lugares = {
   bandeja: { lugar: [-1.66, 0] as [number, number], giro: 0 },
   movil: { lugar: [-4.15, 3.1] as [number, number], giro: 0.9 },
   circular: { lugar: [5.05, 3.7] as [number, number], giro: -0.6 },
+  // En la misma plaza que la circular, a su lado.
+  cuadrada: { lugar: [3.33, 3.55] as [number, number], giro: -0.6 },
   fogon: { lugar: [-3.9, 7.5] as [number, number], giro: 0.35 },
 };
 

@@ -5,6 +5,23 @@ import type { Aviso, Pedido } from './rellenar-obra';
 const LADO = 512; // tamaño con que trabaja el modelo
 const GROSOR = 44;
 
+// Si la página se cierra sola, queda anotado en qué paso iba para avisar al volver.
+const NOTA = 'borrador-paso';
+const anotar = (paso?: string) => {
+  try {
+    if (paso) localStorage.setItem(NOTA, paso);
+    else localStorage.removeItem(NOTA);
+  } catch { /* navegación privada */ }
+};
+export function pasoInterrumpido() {
+  try {
+    const paso = localStorage.getItem(NOTA);
+    localStorage.removeItem(NOTA);
+    return paso;
+  } catch { return null; }
+}
+addEventListener('pagehide', () => anotar());
+
 export function crearBorrador(caja: HTMLElement, fondo: HTMLCanvasElement, trazo: HTMLCanvasElement, senal: AbortSignal, alPintar: (hay: boolean) => void) {
   const f = fondo.getContext('2d')!, t = trazo.getContext('2d', { willReadFrequently: true })!;
   let puntos: [number, number][] = [], dedo: number | undefined, hay = false;
@@ -79,13 +96,17 @@ export function crearBorrador(caja: HTMLElement, fondo: HTMLCanvasElement, trazo
     if (lista) return lista;
     obra = new Worker(new URL('./rellenar-obra.ts', import.meta.url), { type: 'module' });
     lista = pedir({ tipo: 'preparar', modelo: new URL('ia/lama.onnx', document.baseURI).href }, 'lista').then(() => {});
-    lista.catch(() => {
-      obra?.terminate();
-      obra = lista = undefined;
-    });
+    anotar('preparando');
+    lista.then(() => anotar('listo para borrar'), soltar);
     return lista;
   }
-  senal.addEventListener('abort', () => obra?.terminate());
+  // Devuelve la memoria. Si se vuelve a usar, se carga de nuevo desde el teléfono, sin descargar.
+  function soltar() {
+    obra?.terminate();
+    obra = lista = undefined;
+    anotar();
+  }
+  senal.addEventListener('abort', soltar);
 
   // Lo borrado hasta ahora: sirve para volver atrás y para saber dónde poner la parrilla.
   let antes: HTMLCanvasElement | undefined, zona = { x0: 1, x1: 0, y1: 0 };
@@ -117,7 +138,8 @@ export function crearBorrador(caja: HTMLElement, fondo: HTMLCanvasElement, trazo
       alAvanzar = (p) => avisar(`Preparando el borrador… ${Math.round(p * 100)} %`);
       avisar('Preparando el borrador…');
       await preparar();
-      avisar('Borrando…');
+      avisar('Borrando… puede tardar unos 20 segundos');
+      anotar('borrando');
       // Recorte cuadrado, si cabe, con bastante alrededor para que se entienda el lugar.
       const lado = Math.max(x1 - x0, y1 - y0) * 1.7, w = Math.min(W, Math.max(lado, 260)), h = Math.min(H, Math.max(lado, 260));
       const x = Math.min(W - w, Math.max(0, (x0 + x1 - w) / 2)), y = Math.min(H - h, Math.max(0, (y0 + y1 - h) / 2));
@@ -147,9 +169,10 @@ export function crearBorrador(caja: HTMLElement, fondo: HTMLCanvasElement, trazo
       f.drawImage(chico, x * k, y * k, w * k, h * k);
       zona = { x0: Math.min(zona.x0, x0 / W), x1: Math.max(zona.x1, x1 / W), y1: Math.max(zona.y1, y1 / H) };
       limpiar();
+      anotar('ya borrado');
     } finally {
       ocupado = false;
     }
   }
-  return { congelar, empezar, preparar, borrar, deshacer, lugar };
+  return { congelar, empezar, preparar, soltar, borrar, deshacer, lugar };
 }

@@ -16,4 +16,6 @@ export interface Pieza {
   para?: string;
   // De un mismo grupo solo se puede usar uno a la vez.
   grupo?: string;
+  // Código del accesorio que necesita para poder instalarse.
+  requiere?: string;
 }
