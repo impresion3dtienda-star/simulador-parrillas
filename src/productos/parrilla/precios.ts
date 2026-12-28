@@ -72,4 +72,4 @@ export const precios: Record<string, number> = {
 };
 
 // Número que recibe las cotizaciones (código de país, sin + ni espacios).
-export const whatsapp = '56920176321';
+export const whatsapp = '56945190307';
