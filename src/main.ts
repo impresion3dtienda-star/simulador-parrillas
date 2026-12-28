@@ -17,10 +17,12 @@ const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-modelo]'
 // Las tres comparten el terreno; cada una tiene su panel y recuerda su selección.
 const paneles = new Map<string, { hoja: HTMLElement; panel: ReturnType<typeof crearPanel> }>();
 
+let marcarVista: ReturnType<typeof crearBarraVista> | undefined;
+
 const escena = crearEscena($('vista'), modelos, ambientes, (id, espacio) => {
   activar(id);
   if (espacio !== undefined) paneles.get(id)?.panel.elegir(espacio);
-});
+}, (vista) => marcarVista?.(vista));
 
 function activar(id: string) {
   for (const [otro, { hoja }] of paneles) hoja.hidden = otro !== id;
@@ -110,14 +112,7 @@ try {
   for (const boton of botones) boton.addEventListener('click', () => activar(boton.dataset.modelo!));
   activar(modelos[0].id);
 
-  crearBarraVista($('barra'), escena.verDesde, [
-    ['Ambiente', true, (si) => {
-      $('ambientes').hidden = !si;
-      escena.mostrarAmbiente(si);
-    }],
-    ['Medidas', false, escena.mostrarMedidas],
-  ]);
-
+  marcarVista = crearBarraVista($('barra'), escena.verDesde, escena.mostrarMedidas);
   crearSelector($('ambientes'), ambientes, escena.cambiarAmbiente);
 
   estado.textContent = AYUDA;

@@ -6,7 +6,7 @@ import { crearDiametro, crearMedidas, rotulo } from './ambiente';
 import { crearAcabado } from './acabado';
 import { crearCielo } from './cielo';
 import { alCambiarTexturas, esTelefono } from './superficies';
-import { PISO, type Terreno } from './obra';
+import type { Terreno } from './obra';
 
 export type Vista = 'perspectiva' | 'frente' | 'arriba' | 'panorama';
 
@@ -36,6 +36,7 @@ export function crearEscena(
   puestos: Puesto[],
   ambientes: Ambiente[],
   alTocar: (id: string, espacio?: number) => void,
+  alCambiarVista: (v: Vista) => void,
 ) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   const densidad = Math.min(devicePixelRatio, 1.5);
@@ -66,18 +67,6 @@ export function crearEscena(
   Object.assign(sol.shadow.camera, { left: -10, right: 10, top: 7.5, bottom: -7.5, near: 1, far: 45 });
   const contraluz = new THREE.DirectionalLight();
   escena.add(sol, contraluz);
-
-  // Fondo de estudio, para ver la parrilla sola.
-  const estudio = new THREE.Mesh(
-    new THREE.CircleGeometry(30, 64),
-    new THREE.MeshStandardMaterial({ color: '#4a4a4b', roughness: 0.9 }),
-  );
-  estudio.rotation.x = -Math.PI / 2;
-  estudio.position.y = PISO;
-  estudio.receiveShadow = true;
-  escena.add(estudio);
-  const grisEstudio = new THREE.Color('#4a4a4b');
-  let conAmbiente = true;
 
   // Cada ambiente se arma la primera vez que se elige y queda guardado.
   const armados = new Map<string, { terreno: Terreno; reflejos: THREE.Texture; niebla: THREE.Fog }>();
@@ -116,17 +105,8 @@ export function crearEscena(
     }
     terreno.soporte.visible = conSoporte;
     lugares.get(puestos[0].id)!.grupo.add(terreno.soporte);
-    vestir();
-  }
-  const nieblaEstudio = new THREE.Fog(grisEstudio, 12, 30);
-
-  // Con ambiente se ven las tres; sin él, solo la elegida en un estudio gris.
-  function vestir() {
-    actual.terreno.grupo.visible = conAmbiente;
-    for (const l of lugares.values()) l.grupo.visible = conAmbiente || l === activo;
-    estudio.visible = !conAmbiente;
-    escena.background = conAmbiente ? null : grisEstudio;
-    escena.fog = conAmbiente ? actual.niebla : nieblaEstudio;
+    terreno.grupo.visible = true;
+    escena.fog = actual.niebla;
     sombrear();
   }
 
@@ -244,6 +224,7 @@ export function crearEscena(
   }
 
   function mover(v: Vista, deUna = false) {
+    if (v !== vista) alCambiarVista(v);
     vista = v;
     movida = false;
     const { mira, desde } = encuadrar(v);
@@ -289,6 +270,11 @@ export function crearEscena(
     acabado.medida(ancho, alto);
     camara.aspect = ancho / alto;
     camara.updateProjectionMatrix();
+    // Las etiquetas de medida ocupan siempre 26 píxeles de alto.
+    const alEtiqueta = (26 / alto) * 2 * Math.tan((camara.fov * Math.PI) / 360);
+    for (const l of lugares.values()) l.medidas.traverse((e) => {
+      if (e instanceof THREE.Sprite) e.scale.multiplyScalar(alEtiqueta / e.scale.y);
+    });
     if (!movida) mover(vista, true);
     sucio = true;
   }
@@ -305,7 +291,7 @@ export function crearEscena(
       ((e.clientX - r.left) / r.width) * 2 - 1,
       -((e.clientY - r.top) / r.height) * 2 + 1,
     ), camara);
-    const toque = rayo.intersectObjects(toques.filter((z) => conAmbiente || z.userData.id === activo.puesto.id))[0];
+    const toque = rayo.intersectObjects(toques)[0];
     if (toque) alTocar(toque.object.userData.id, toque.object.userData.espacio);
   });
 
@@ -409,7 +395,6 @@ export function crearEscena(
       if (activo.puesto.id === id && iniciada && vista !== 'panorama') return;
       activo = lugares.get(id)!;
       marcarActivo();
-      if (!conAmbiente) vestir();
       // Al abrir se ven las tres; después la cámara viaja a la elegida.
       if (iniciada) mover(vista === 'panorama' ? 'perspectiva' : vista);
       iniciada = true;
@@ -417,10 +402,6 @@ export function crearEscena(
     verDesde: (v: Vista) => mover(v),
     cambiarAmbiente(id: string) {
       preparar(() => ponerAmbiente(ambientes.find((a) => a.id === id)!));
-    },
-    mostrarAmbiente(si: boolean) {
-      conAmbiente = si;
-      vestir();
     },
     mostrarSoporte(si: boolean) {
       conSoporte = si;
@@ -430,6 +411,8 @@ export function crearEscena(
     mostrarMedidas(si: boolean) {
       conMedidas = si;
       marcarActivo();
+      // Desde lejos no se leen: la cámara se acerca a la parrilla elegida.
+      if (si && vista === 'panorama') mover('perspectiva');
     },
   };
 }

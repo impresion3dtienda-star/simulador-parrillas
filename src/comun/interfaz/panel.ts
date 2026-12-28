@@ -186,25 +186,29 @@ export function crearPanel(o: Opciones) {
 export function crearBarraVista(
   contenedor: HTMLElement,
   vistas: (v: Vista) => void,
-  interruptores: [string, boolean, (si: boolean) => void][],
+  alMedir: (si: boolean) => void,
 ) {
-  const nombres: [Vista, string][] = [['perspectiva', '3D'], ['frente', 'Frente'], ['arriba', 'Arriba'], ['panorama', 'Panorama']];
-  for (const [vista, nombre] of nombres) {
+  const nombres: [Vista, string][] = [['panorama', 'Ver las 3'], ['perspectiva', '3D'], ['frente', 'Frente'], ['arriba', 'Arriba']];
+  const botones = nombres.map(([vista, nombre]) => {
     const boton = crear('button', '', nombre);
+    boton.setAttribute('aria-pressed', String(vista === 'panorama'));
     boton.addEventListener('click', () => vistas(vista));
-    contenedor.append(boton);
-  }
-  contenedor.append(crear('i'));
-  for (const [nombre, inicial, alCambiar] of interruptores) {
-    const boton = crear('button', '', nombre);
-    boton.setAttribute('aria-pressed', String(inicial));
-    boton.addEventListener('click', () => {
-      const si = boton.getAttribute('aria-pressed') !== 'true';
-      boton.setAttribute('aria-pressed', String(si));
-      alCambiar(si);
-    });
-    contenedor.append(boton);
-  }
+    return boton;
+  });
+  const medidas = crear('button', '', 'Medidas');
+  medidas.title = 'Tamaño de la superficie de cocción';
+  const medir = (si: boolean) => {
+    medidas.setAttribute('aria-pressed', String(si));
+    alMedir(si);
+  };
+  medidas.setAttribute('aria-pressed', 'false');
+  medidas.addEventListener('click', () => medir(medidas.getAttribute('aria-pressed') !== 'true'));
+  contenedor.append(...botones, crear('i'), medidas);
+  // Marca la vista en uso. Al ver las tres, las medidas se apagan: desde lejos no se leen.
+  return (vista: Vista) => {
+    botones.forEach((b, i) => b.setAttribute('aria-pressed', String(nombres[i][0] === vista)));
+    if (vista === 'panorama' && medidas.getAttribute('aria-pressed') === 'true') medir(false);
+  };
 }
 
 // Botones donde solo uno queda elegido; parte en el primero.
