@@ -1,10 +1,11 @@
 import type { Pieza } from '../pieza';
-import { pesos, total } from '../cotizador/cotizador';
+import { pesos, total, type Cotizacion } from '../cotizador/cotizador';
 import type { Vista } from '../escena/escena';
 
 interface Opciones {
   contenedor: HTMLElement;
   base: Pieza;
+  alCotizar: (c: Cotizacion, enviar: boolean) => void;
   precios: Record<string, number>;
   opciones: Pieza[];
   // La pieza elegida y lo que ella incluye.
@@ -71,6 +72,16 @@ export function crearPanel(o: Opciones) {
   }
   const [parrilla, adicionales, resumen] = paginas.map((p) => p.pagina);
   const lista = seccion(resumen, 'Tu configuración', 'resumen');
+  let cotizacion: Cotizacion;
+  const acciones = crear('div', 'acciones');
+  for (const [texto, enviar] of [['Enviar por WhatsApp', true], ['Descargar PDF', false]] as const) {
+    const boton = crear('button', enviar ? 'principal' : '', texto);
+    boton.type = 'button';
+    boton.addEventListener('click', () => o.alCotizar(cotizacion, enviar));
+    acciones.append(boton);
+  }
+  acciones.append(crear('small', '', 'Al enviar, se descarga el PDF: adjúntalo en el chat.'));
+  resumen.append(acciones);
 
   const espacios = seccion(parrilla, '1 · Elige el espacio', 'espacios');
   const botonesEspacio = o.seleccion.map((_, i) => {
@@ -109,6 +120,7 @@ export function crearPanel(o: Opciones) {
   }
 
   function fila(nombre: string, detalle: string, valor: string, clase = '') {
+    if (!clase) cotizacion.lineas.push({ nombre, detalle, valor });
     const f = crear('p', clase);
     const texto = crear('span', '', nombre);
     texto.append(crear('small', '', detalle));
@@ -118,6 +130,7 @@ export function crearPanel(o: Opciones) {
 
   function pintar() {
     lista.replaceChildren();
+    cotizacion = { modelo: '', lineas: [], total: '' };
     const elegidas: Pieza[] = [];
     const sumar = (pieza: Pieza, detalle: string) => {
       elegidas.push(pieza);
@@ -132,6 +145,7 @@ export function crearPanel(o: Opciones) {
     for (const pieza of o.accesorios)
       if (o.activos.has(pieza.codigo)) sumar(pieza, 'Accesorio');
     fila('Total', 'Referencial · precios de ejemplo', pesos(total(elegidas, o.precios)), 'total');
+    cotizacion.total = pesos(total(elegidas, o.precios));
 
     botonesEspacio.forEach((boton, i) => {
       boton.replaceChildren(

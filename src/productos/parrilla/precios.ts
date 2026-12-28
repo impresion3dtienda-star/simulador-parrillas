@@ -19,3 +19,6 @@ export const precios: Record<string, number> = {
   'Q-007': 190000, // Espiedo motorizado
   'Q-011': 70000, // Mesón de madera
 };
+
+// Número que recibe las cotizaciones (código de país, sin + ni espacios).
+export const whatsapp = '56920176321';

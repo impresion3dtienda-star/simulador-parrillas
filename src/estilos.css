@@ -52,6 +52,10 @@ nav button[aria-selected='true'] { border-bottom-color: var(--acento); color: va
 .resumen .total { border-bottom: 0; font-size: 1.05rem; }
 .resumen .total b { font-weight: 700; color: var(--acento); }
 .resumen .total small { font-size: 0.75rem; }
+.acciones { display: grid; gap: 8px; padding: 8px 16px; }
+.acciones button { padding: 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--caja); }
+.acciones .principal { border-color: #25d366; background: #25d366; color: #06240f; font-weight: 600; }
+.acciones small { color: var(--suave); font-size: 0.75rem; text-align: center; }
 .modelos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; padding: 4px; background: var(--caja); border-radius: 10px; }
 .modelos button { padding: 8px; border: 0; border-radius: 7px; background: none; font-size: 0.85rem; }
 .modelos button[aria-pressed='true'] { background: var(--acento); color: #1a1008; font-weight: 600; }

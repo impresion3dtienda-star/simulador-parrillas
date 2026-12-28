@@ -5,7 +5,8 @@ import { crearBarraVista, crearPanel } from './comun/interfaz/panel';
 import type { Pieza, Punto } from './comun/pieza';
 import { contenidoEspacio, opciones } from './productos/parrilla/parrilla';
 import { modelos, type Modelo } from './productos/parrilla/modelos';
-import { precios } from './productos/parrilla/precios';
+import { precios, whatsapp } from './productos/parrilla/precios';
+import { mensajeWhatsapp, type Cotizacion } from './comun/cotizador/cotizador';
 
 const $ = (id: string) => document.getElementById(id)!;
 const estado = $('estado');
@@ -31,6 +32,20 @@ function activar(id: string) {
 function avisarError(error: unknown) {
   console.error(error);
   estado.textContent = 'No se pudieron cargar las piezas';
+}
+
+// El generador de PDF se carga aparte para que la página abra rápido.
+const generador = import('./comun/cotizador/pdf');
+
+async function cotizar(c: Cotizacion, enviar: boolean) {
+  try {
+    const { crearPdf } = await generador;
+    crearPdf('Origen Quincho · Cotización', c, escena.foto()).save('cotizacion-parrilla.pdf');
+    if (enviar) window.open(mensajeWhatsapp(whatsapp, c), '_blank', 'noopener');
+  } catch (error) {
+    console.error(error);
+    estado.textContent = 'No se pudo crear la cotización';
+  }
 }
 
 // Cada lugar (espacio o accesorio) recuerda lo dibujado.
@@ -71,6 +86,7 @@ function preparar(modelo: Modelo) {
     contenedor: hoja,
     base,
     precios,
+    alCotizar: (c, enviar) => cotizar({ ...c, modelo: modelo.detalle }, enviar),
     contenido: contenidoEspacio,
     opciones,
     accesorios,

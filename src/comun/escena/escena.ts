@@ -179,6 +179,11 @@ export function crearEscena(
   });
 
   return {
+    // Imagen de lo que se está viendo, para la cotización.
+    foto() {
+      renderer.render(escena, camara);
+      return { datos: renderer.domElement.toDataURL('image/jpeg', 0.85), proporcion: camara.aspect };
+    },
     agregar(id: string, pieza: Pieza, [x, y, z]: Punto) {
       const modelo = crearModelo(pieza);
       // De milímetros (z arriba) a metros en pantalla (y arriba).

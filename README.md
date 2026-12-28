@@ -6,7 +6,7 @@ Para probarlo en el computador: `npm run dev` y abrir http://localhost:5173
 
 Las parrillas son **a carbón** (no a leña). El modelo sigue las fotos reales de `modelos/fotos/`: empotrada en obra, con manivela y cadenas. Hay dos modelos: empotrada y móvil con ruedas (60 × 50 cm, medidas por confirmar).
 
-Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts`.
+Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts` (ahí está también el número de WhatsApp). La cotización sale en PDF y se envía por WhatsApp.
 
 ## Para qué sirve
 - Mostrar a los clientes cómo quedaría su asador.
