@@ -1,0 +1,195 @@
+import type { Pieza } from '../pieza';
+import { pesos, total } from '../cotizador/cotizador';
+import type { Vista } from '../escena/escena';
+
+interface Opciones {
+  contenedor: HTMLElement;
+  base: Pieza;
+  precios: Record<string, number>;
+  opciones: Pieza[];
+  // La pieza elegida y lo que ella incluye.
+  contenido: (pieza: Pieza) => Pieza[];
+  accesorios: Pieza[];
+  seleccion: (Pieza | undefined)[];
+  activos: Set<string>;
+  alPoner: (espacio: number, pieza: Pieza | undefined) => void;
+  alAlternar: (pieza: Pieza, activo: boolean) => void;
+  alElegirEspacio: (espacio: number) => void;
+}
+
+function crear<K extends keyof HTMLElementTagNameMap>(etiqueta: K, clase = '', texto = '') {
+  const e = document.createElement(etiqueta);
+  e.className = clase;
+  e.textContent = texto;
+  return e;
+}
+
+function seccion(padre: HTMLElement, titulo: string, clase: string) {
+  const s = crear('section');
+  const cuerpo = crear('div', clase);
+  s.append(crear('h2', '', titulo), cuerpo);
+  padre.append(s);
+  return cuerpo;
+}
+
+function tarjeta(pieza: Pieza, imagenes: Map<string, HTMLImageElement[]>) {
+  const boton = crear('button', 'tarjeta');
+  boton.type = 'button';
+  const imagen = crear('img');
+  imagen.alt = '';
+  const [ancho, fondo] = pieza.medidas;
+  boton.append(
+    imagen,
+    crear('strong', '', pieza.nombre),
+    crear('small', '', `${Math.round(ancho / 10)} × ${Math.round(fondo / 10)} cm`),
+  );
+  imagenes.set(pieza.codigo, [imagen]);
+  return boton;
+}
+
+export function crearPanel(o: Opciones) {
+  const imagenes = new Map<string, HTMLImageElement[]>();
+  let activo = 0;
+
+  // Pestañas.
+  const nav = crear('nav');
+  o.contenedor.append(nav);
+  const paginas = ['Parrilla', 'Accesorios', 'Resumen'].map((nombre, i) => {
+    const boton = crear('button', '', nombre);
+    boton.type = 'button';
+    const pagina = crear('div');
+    boton.addEventListener('click', () => abrir(i));
+    nav.append(boton);
+    o.contenedor.append(pagina);
+    return { boton, pagina };
+  });
+  function abrir(n: number) {
+    paginas.forEach(({ boton, pagina }, i) => {
+      boton.setAttribute('aria-selected', String(i === n));
+      pagina.hidden = i !== n;
+    });
+  }
+  const [parrilla, adicionales, resumen] = paginas.map((p) => p.pagina);
+  const lista = seccion(resumen, 'Tu configuración', 'resumen');
+
+  const espacios = seccion(parrilla, '1 · Elige el espacio', 'espacios');
+  const botonesEspacio = o.seleccion.map((_, i) => {
+    const boton = crear('button', 'espacio');
+    boton.type = 'button';
+    boton.addEventListener('click', () => elegir(i));
+    espacios.append(boton);
+    return boton;
+  });
+
+  const catalogo = seccion(parrilla, '2 · Elige la pieza', 'rejilla');
+  const tarjetas = o.opciones.map((pieza) => {
+    const boton = tarjeta(pieza, imagenes);
+    boton.addEventListener('click', () => poner(pieza));
+    catalogo.append(boton);
+    return [pieza, boton] as const;
+  });
+  const vaciar = crear('button', 'vaciar', 'Dejar espacio vacío');
+  vaciar.type = 'button';
+  vaciar.addEventListener('click', () => poner(undefined));
+  catalogo.append(vaciar);
+
+  const extras = seccion(adicionales, 'Toca para agregar o quitar', 'rejilla');
+  for (const pieza of o.accesorios) {
+    const boton = tarjeta(pieza, imagenes);
+    const marcar = () => boton.setAttribute('aria-pressed', String(o.activos.has(pieza.codigo)));
+    boton.addEventListener('click', () => {
+      const si = !o.activos.has(pieza.codigo);
+      si ? o.activos.add(pieza.codigo) : o.activos.delete(pieza.codigo);
+      marcar();
+      pintar();
+      o.alAlternar(pieza, si);
+    });
+    marcar();
+    extras.append(boton);
+  }
+
+  function fila(nombre: string, detalle: string, valor: string, clase = '') {
+    const f = crear('p', clase);
+    const texto = crear('span', '', nombre);
+    texto.append(crear('small', '', detalle));
+    f.append(texto, crear('b', '', valor));
+    lista.append(f);
+  }
+
+  function pintar() {
+    lista.replaceChildren();
+    const elegidas: Pieza[] = [];
+    const sumar = (pieza: Pieza, detalle: string) => {
+      elegidas.push(pieza);
+      const precio = o.precios[pieza.codigo];
+      fila(pieza.nombre, detalle, precio === undefined ? 'A confirmar' : pesos(precio));
+    };
+    sumar(o.base, 'Base');
+    o.seleccion.forEach((pieza, i) => {
+      if (!pieza) return;
+      for (const p of o.contenido(pieza)) sumar(p, `Espacio ${i + 1}`);
+    });
+    for (const pieza of o.accesorios)
+      if (o.activos.has(pieza.codigo)) sumar(pieza, 'Accesorio');
+    fila('Total', 'Referencial · precios de ejemplo', pesos(total(elegidas, o.precios)), 'total');
+
+    botonesEspacio.forEach((boton, i) => {
+      boton.replaceChildren(
+        crear('b', '', `Espacio ${i + 1}`),
+        crear('span', '', o.seleccion[i]?.nombre ?? 'Vacío'),
+      );
+      boton.setAttribute('aria-pressed', String(i === activo));
+    });
+    for (const [pieza, boton] of tarjetas)
+      boton.setAttribute('aria-pressed', String(o.seleccion[activo] === pieza));
+  }
+
+  function elegir(i: number) {
+    activo = i;
+    o.alElegirEspacio(i);
+    pintar();
+  }
+
+  function poner(pieza: Pieza | undefined) {
+    o.seleccion[activo] = pieza;
+    pintar();
+    o.alPoner(activo, pieza);
+  }
+
+  paginas[1].boton.hidden = o.accesorios.length === 0;
+  abrir(0);
+  elegir(0);
+  return {
+    elegir(i: number) {
+      abrir(0);
+      elegir(i);
+    },
+    ponerImagen(pieza: Pieza, url: string) {
+      imagenes.get(pieza.codigo)?.forEach((img) => (img.src = url));
+    },
+  };
+}
+
+export function crearBarraVista(
+  contenedor: HTMLElement,
+  vistas: (v: Vista) => void,
+  interruptores: [string, boolean, (si: boolean) => void][],
+) {
+  const nombres: [Vista, string][] = [['perspectiva', '3D'], ['frente', 'Frente'], ['arriba', 'Arriba'], ['terraza', 'Terraza']];
+  for (const [vista, nombre] of nombres) {
+    const boton = crear('button', '', nombre);
+    boton.addEventListener('click', () => vistas(vista));
+    contenedor.append(boton);
+  }
+  contenedor.append(crear('i'));
+  for (const [nombre, inicial, alCambiar] of interruptores) {
+    const boton = crear('button', '', nombre);
+    boton.setAttribute('aria-pressed', String(inicial));
+    boton.addEventListener('click', () => {
+      const si = boton.getAttribute('aria-pressed') !== 'true';
+      boton.setAttribute('aria-pressed', String(si));
+      alCambiar(si);
+    });
+    contenedor.append(boton);
+  }
+}

@@ -1,0 +1,103 @@
+import './estilos.css';
+import { crearEscena } from './comun/escena/escena';
+import { crearMiniaturas } from './comun/escena/miniaturas';
+import { crearBarraVista, crearPanel } from './comun/interfaz/panel';
+import type { Pieza, Punto } from './comun/pieza';
+import { contenidoEspacio, opciones } from './productos/parrilla/parrilla';
+import { modelos, type Modelo } from './productos/parrilla/modelos';
+import { precios } from './productos/parrilla/precios';
+
+const $ = (id: string) => document.getElementById(id)!;
+const estado = $('estado');
+const AYUDA = 'Arrastra para girar · rueda o pellizco para acercar · toca una parrilla o un espacio';
+const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-modelo]')];
+
+// Las dos parrillas están a la vista; cada una tiene su panel y recuerda su selección.
+const paneles = new Map<string, { hoja: HTMLElement; panel: ReturnType<typeof crearPanel> }>();
+
+const escena = crearEscena($('vista'), modelos, (id, espacio) => {
+  activar(id);
+  if (espacio !== undefined) paneles.get(id)?.panel.elegir(espacio);
+});
+
+function activar(id: string) {
+  for (const [otro, { hoja }] of paneles) hoja.hidden = otro !== id;
+  for (const boton of botones)
+    boton.setAttribute('aria-pressed', String(boton.dataset.modelo === id));
+  $('detalle').textContent = modelos.find((m) => m.id === id)!.detalle;
+  escena.activar(id);
+}
+
+function avisarError(error: unknown) {
+  console.error(error);
+  estado.textContent = 'No se pudieron cargar las piezas';
+}
+
+// Cada lugar (espacio o accesorio) recuerda lo dibujado.
+const dibujado = new Map<string, ReturnType<typeof escena.agregar>[]>();
+
+function dibujar(id: string, lugar: string, piezas: Pieza[], posicion: (p: Pieza) => Punto) {
+  const clave = `${id}/${lugar}`;
+  dibujado.get(clave)?.forEach(escena.quitar);
+  dibujado.set(clave, piezas.map((p) => escena.agregar(id, p, posicion(p))));
+}
+
+const posicionFija = (p: Pieza): Punto => (p.encaje.tipo === 'fija' ? p.encaje.posicion : [0, 0, 0]);
+
+function preparar(modelo: Modelo) {
+  const { id, base, accesorios, espacios } = modelo;
+  const hoja = document.createElement('div');
+  $('catalogo').append(hoja);
+
+  const ponerEnEspacio = (i: number, pieza: Pieza | undefined) => {
+    dibujar(id, `espacio-${i}`, contenidoEspacio(pieza), () => espacios[i]);
+    estado.textContent = pieza?.incluye ? 'Incluye canaleta recolectora de grasa' : AYUDA;
+  };
+  const alternar = (pieza: Pieza, activo: boolean) => {
+    if (pieza.codigo === 'Q-011') escena.mostrarSoporte(activo);
+    dibujar(id, pieza.codigo, activo ? [pieza] : [], posicionFija);
+  };
+
+  const activos = new Set(
+    accesorios.filter((p) => !modelo.ocultos.includes(p.codigo)).map((p) => p.codigo),
+  );
+  const seleccion = [...modelo.seleccion];
+
+  dibujar(id, base.codigo, [base], posicionFija);
+  accesorios.forEach((p) => alternar(p, activos.has(p.codigo)));
+  seleccion.forEach((pieza, i) => ponerEnEspacio(i, pieza));
+
+  const panel = crearPanel({
+    contenedor: hoja,
+    base,
+    precios,
+    contenido: contenidoEspacio,
+    opciones,
+    accesorios,
+    seleccion,
+    activos,
+    alPoner: ponerEnEspacio,
+    alAlternar: alternar,
+    alElegirEspacio: (i) => escena.marcar(id, i),
+  });
+  paneles.set(id, { hoja, panel });
+  return accesorios;
+}
+
+try {
+  const accesorios = modelos.flatMap(preparar);
+  for (const boton of botones) boton.addEventListener('click', () => activar(boton.dataset.modelo!));
+  activar(modelos[0].id);
+
+  crearBarraVista($('barra'), escena.verDesde, [
+    ['Ambiente', true, escena.mostrarQuincho],
+    ['Medidas', false, escena.mostrarMedidas],
+  ]);
+
+  estado.textContent = AYUDA;
+  crearMiniaturas([...opciones, ...accesorios], (pieza, url) =>
+    paneles.forEach(({ panel }) => panel.ponerImagen(pieza, url)),
+  );
+} catch (error) {
+  avisarError(error);
+}

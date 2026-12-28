@@ -1,0 +1,84 @@
+# Simulador de parrillas 3D
+
+Borrador para revisar. Hechas las etapas 1 y 2: vista 3D y panel en pestañas (Parrilla, Accesorios, Resumen), piezas modeladas en el código con referencia a parrillas del mercado y ambiente de quincho.
+
+Para probarlo en el computador: `npm run dev` y abrir http://localhost:5173
+
+Las parrillas son **a carbón** (no a leña). El modelo sigue las fotos reales de `modelos/fotos/`: empotrada en obra, con manivela y cadenas. Hay dos modelos: empotrada y móvil con ruedas (60 × 50 cm, medidas por confirmar).
+
+Precios: **de ejemplo**, se cambian en `src/productos/parrilla/precios.ts`.
+
+## Para qué sirve
+- Mostrar a los clientes cómo quedaría su asador.
+- Cotizarlo: ver el precio según lo que elijan.
+
+Lo creamos nosotros y lo usan los clientes, desde el computador o el teléfono.
+
+## Cómo funciona para el cliente
+1. Parte del tamaño estándar (por ahora hay uno; después serán tres).
+2. Agrega o quita piezas, que se encajan solas.
+3. En el apartado **Personalizar** elige medidas, material, color y terminación.
+4. Gira y acerca la vista 3D.
+5. Ve referencias de tamaño (pared, persona).
+6. Ve el precio y pide la cotización.
+
+## Precio
+Precio fijo del tamaño + suma de cada pieza agregada. Lo que sea a medida queda "a confirmar".
+
+## Cotización
+Se arma un PDF con el detalle y se envía por WhatsApp. El cliente adjunta el PDF al chat (una página web no siempre puede adjuntarlo sola). Más adelante se pueden sumar otras integraciones.
+
+## Estructura
+```
+src/
+  comun/                 sirve para cualquier producto
+    escena/              vista 3D y referencias de tamaño
+    encaje/              cómo se unen las piezas
+    cotizador/           suma de precios
+    interfaz/            catálogo y botones
+  productos/
+    parrilla/            piezas, tamaños y precios del asador
+```
+Otro producto (por ejemplo, el modular vertical de plantas) se agrega como otra carpeta en `productos/`. La impresión 3D queda para esos proyectos; la parrilla no la necesita.
+
+## Piezas 3D
+Están en `modelos/parrilla/Origen_Quincho_v01/` (kit conceptual, no sirve para fabricar). La app dibuja sus propias versiones con más detalle (`src/productos/parrilla/piezas/`); los archivos del kit quedan como referencia.
+
+Tamaño estándar: superficie de 90 × 50 cm con 3 espacios de 30 cm.
+
+| Código | Pieza | Dónde va |
+|---|---|---|
+| Q-001 | Bandeja brasero y bastidor | base, siempre |
+| Q-002 | Rejilla de varillas redondas | un espacio |
+| Q-003 | Rejilla de perfiles en V | un espacio |
+| Q-004 | Canaleta de grasa | obligatoria con cada Q-003 |
+| Q-005 | Elevador con manivela | sobre el bastidor |
+| Q-006 | Campana extractora | arriba |
+| Q-007 | Espiedo motorizado | sobre el bastidor |
+| Q-008 | Rodillos giratorios | un espacio |
+| Q-009 | Canastillo para vegetales | un espacio |
+| Q-010 | Plancha lisa | un espacio |
+| Q-011 | Mesón de madera | al costado |
+
+Según el kit, la cotización debe decir **"referencial"** mientras las piezas no estén validadas técnicamente.
+
+## Precios
+La página es pública: cualquier persona con conocimientos puede leer lo que contiene. Por eso solo se guardan **precios de venta**, nunca costos ni márgenes.
+
+## Tecnología
+TypeScript, Vite y Three.js. Publicación en GitHub Pages. Instalable en el teléfono (PWA).
+
+## Etapas
+1. Vista 3D con una pieza.
+2. Catálogo y encaje entre piezas.
+3. Tamaño estándar y precio.
+4. Personalizar y referencias de tamaño.
+5. PDF, WhatsApp e instalación en el teléfono.
+6. Dos tamaños más.
+
+## Por definir
+- Lista de piezas y cómo se unen.
+- Medidas del tamaño estándar (y luego de los otros dos).
+- Precio del tamaño y de cada pieza.
+- Materiales, colores y terminaciones disponibles, y si cambian el precio.
+- Número de WhatsApp que recibe las cotizaciones.
