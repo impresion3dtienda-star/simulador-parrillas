@@ -20,15 +20,25 @@
         </select>
       </label>
       <button type="button" id="ver">Abrir la cámara</button>
+      <button type="button" id="usar-foto">Usar una foto</button>
+      <input type="file" id="archivo" accept="image/*" hidden />
       <p id="aviso" role="status"></p>
+      <h2>Con la cámara, en el lugar</h2>
       <ol>
         <li>Párate a unos 2 o 3 metros del lugar, con el teléfono a la altura del pecho.</li>
         <li>Si ya hay algo en el lugar, toca <b>Quitar algo</b> y enciérralo con el dedo. La primera vez descarga unos 40 MB: mejor con wifi.</li>
         <li>Apunta al piso y toca <b>Poner aquí</b>.</li>
-        <li>Toca <b>Cambiar parrilla y accesorios</b> para armarla sobre tu patio y cotizarla.</li>
+        <li>Toca <b>Siguiente</b> para elegir parrilla y accesorios sobre tu patio, y cotizar.</li>
+      </ol>
+      <h2>Con una foto, desde cualquier parte</h2>
+      <ol>
+        <li>Elige una foto donde se vea bien el piso, tomada de pie. Resulta mejor con la original que con una recortada.</li>
+        <li>Arrastra la parrilla a su lugar.</li>
+        <li>Mueve <b>Piso</b> hasta que la cuadrícula se vea acostada en el suelo, y <b>Tamaño</b> comparando con algo conocido: una puerta mide unos 2 metros.</li>
+        <li>Toca <b>Siguiente</b> para elegir parrilla y accesorios, y cotizar. Puedes volver a ubicarla cuando quieras.</li>
       </ol>
       <button type="button" id="sistema" hidden>Prefiero caminar alrededor (solo Empotrada con bandeja)</button>
-      <p class="nota">La estatura sirve para calcular el tamaño, que es aproximado: confirma con una huincha. El video no sale de tu teléfono.</p>
+      <p class="nota">La estatura sirve para calcular el tamaño, que es aproximado: confirma con una huincha. Ni el video ni las fotos salen de tu teléfono o computador.</p>
     </div>
     <div id="camara" hidden>
       <div id="escenario">
@@ -49,6 +59,10 @@
           <button type="button" id="borrar-listo">Borrar</button>
         </div>
         <div class="ajustes">
+          <div class="reglas">
+            <label>Piso<input type="range" id="regla-piso" min="-5" max="50" step="0.5" value="12" /></label>
+            <label>Tamaño<input type="range" id="regla-porte" min="-1" max="1" step="0.02" value="0" /></label>
+          </div>
           <div class="cruz">
             <button type="button" id="lejos" aria-label="Más lejos">▲</button>
             <button type="button" id="izquierda" aria-label="A la izquierda">◀</button>
@@ -64,12 +78,16 @@
             <button type="button" id="mover">Empezar de nuevo</button>
             <button type="button" id="foto">Sacar foto</button>
           </div>
-          <button type="button" id="elegir">Cambiar parrilla y accesorios</button>
+          <button type="button" id="elegir">Siguiente: parrilla y accesorios →</button>
         </div>
       </div>
     </div>
     <div id="ambientes" role="group" aria-label="Ambiente"></div>
-    <button type="button" id="elegir-listo">Listo</button>
+    <button type="button" id="elegir-listo">← Volver a ubicar</button>
+    <div id="armar-giros">
+      <button type="button" id="armar-izq" aria-label="Girar a la izquierda">⟲</button>
+      <button type="button" id="armar-der" aria-label="Girar a la derecha">⟳</button>
+    </div>
     <aside></aside>
     <script type="module" src="./prueba.ts"></script>
   </body>

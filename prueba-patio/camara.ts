@@ -1,14 +1,18 @@
 // Cámara propia: el video de fondo y la parrilla encima, apoyada en el piso.
 // Usa la inclinación del teléfono y su altura para calcular dónde está el piso. El tamaño nunca cambia.
+// También sirve con una foto propia: como no se sabe desde dónde se tomó, el piso y el tamaño se ajustan a mano.
 import * as THREE from 'three';
 import type { Armado } from './armado';
 import { crearBorrador } from './borrador';
+import type { FotoPropia } from './foto';
 import { crearFuego } from './fuego';
 import { crearEntorno, crearLuces } from './luz';
 
 // Ángulo del lado largo del video en un lente normal (1x), en grados. Varía un poco según el teléfono.
 const ANGULO_VIDEO = 67;
-const CERCA = 1, LEJOS = 8;
+const CERCA = 1, LEJOS = 8, LEJOS_FOTO = 16;
+// Con foto: cuánto mira hacia abajo la cámara (grados) y a qué altura se tomó (metros), para partir.
+const PISO_FOTO = 12, ALTURA_FOTO = 1.45;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 type ConPermiso = { requestPermission?: () => Promise<string> };
@@ -56,27 +60,42 @@ function crearHuella(ancho: number, fondo: number) {
   return g;
 }
 
-export async function abrirCamara(armado: Armado, estatura: number, alCerrar: () => void) {
+async function pedirVideo() {
   // El permiso de movimiento se pide primero: iPhone lo exige justo al tocar el botón.
   const Movimiento = window.DeviceOrientationEvent as unknown as ConPermiso | undefined;
   if (!Movimiento) throw new Error('movimiento');
   if (Movimiento.requestPermission && (await Movimiento.requestPermission()) !== 'granted') throw new Error('movimiento');
-  const flujo = await navigator.mediaDevices.getUserMedia({
+  return navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
   });
+}
 
+export async function abrirCamara(armado: Armado, estatura: number, alCerrar: () => void, foto?: FotoPropia) {
+  const flujo = foto ? undefined : await pedirVideo();
   const caja = $('camara'), video = $<HTMLVideoElement>('video'), lienzo = $('lienzo');
+  // Lo que ocupa la imagen: toda la pantalla con la cámara, o la foto completa.
+  const area = $('escenario');
   const fin = new AbortController();
   const oir = (e: EventTarget, tipo: string, f: (ev: never) => void) =>
     e.addEventListener(tipo, f as EventListener, { signal: fin.signal, passive: false });
   caja.hidden = false;
   document.body.classList.add('con-camara');
-  video.srcObject = flujo;
-  await video.play().catch(() => {});
+  caja.classList.toggle('con-foto', !!foto);
+  $('foto').textContent = foto ? 'Guardar imagen' : 'Sacar foto';
+  if (flujo) {
+    video.srcObject = flujo;
+    await video.play().catch(() => {});
+  }
+  // Imagen de fondo sin la parrilla.
+  const origen = () => foto
+    ? { imagen: foto.imagen, ancho: foto.imagen.width, alto: foto.imagen.height }
+    : { imagen: video, ancho: video.videoWidth, alto: video.videoHeight };
+  const densidad = () => foto
+    ? THREE.MathUtils.clamp(1500 / Math.max(area.clientWidth, area.clientHeight), 1, 3)
+    : Math.min(devicePixelRatio, 2);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   // Conserva los colores: la luz ya viene de la misma foto.
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -146,13 +165,22 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
   });
 
   function medir() {
-    const { clientWidth: w, clientHeight: h } = caja;
-    const vw = video.videoWidth || 1080, vh = video.videoHeight || 1920;
+    if (foto) {
+      // La foto se ve entera, algo más arriba del centro para dejar lugar a los botones.
+      const { ancho, alto } = origen(), W = caja.clientWidth, H = caja.clientHeight, e = Math.min(W / ancho, H / alto);
+      const w = Math.round(ancho * e), h = Math.round(alto * e);
+      const y = Math.min((H - h) / 2, Math.max(60, (H - 300 - h) / 2 + 40));
+      Object.assign(area.style, { inset: 'auto', width: `${w}px`, height: `${h}px`, left: `${Math.round((W - w) / 2)}px`, top: `${Math.round(y)}px` });
+    }
+    const { clientWidth: w, clientHeight: h } = area;
+    const vw = origen().ancho || 1080, vh = origen().alto || 1920;
     // Mismo recorte que hace el video al llenar la pantalla.
-    const foco = (Math.max(vw, vh) / 2 / Math.tan(THREE.MathUtils.degToRad(ANGULO_VIDEO / 2))) * Math.max(w / vw, h / vh);
+    const lente = foto ? (Math.hypot(vw, vh) * foto.lente) / 43.27 : Math.max(vw, vh) / 2 / Math.tan(THREE.MathUtils.degToRad(ANGULO_VIDEO / 2));
+    const foco = lente * Math.max(w / vw, h / vh);
     camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(h / 2 / foco));
     camara.aspect = w / h;
     camara.updateProjectionMatrix();
+    renderer.setPixelRatio(densidad());
     renderer.setSize(w, h);
   }
   medir();
@@ -173,15 +201,15 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
   function acercar(p: THREE.Vector3) {
     const d = Math.hypot(p.x, p.z);
     if (d < 0.01) return null;
-    return p.multiplyScalar(THREE.MathUtils.clamp(d, CERCA, LEJOS) / d);
+    return p.multiplyScalar(THREE.MathUtils.clamp(d, CERCA, foto ? LEJOS_FOTO : LEJOS) / d);
   }
 
   // Parte de la pantalla que deja libre el panel, y cómo mover la imagen para que la parrilla quede ahí.
-  const panel = document.querySelector('aside')!, tablero = $('escenario');
+  const panel = document.querySelector('aside')!;
   const vista = { x: 0, y: 0, escala: 1, ancho: 1, alto: 1 };
   // Dónde se ve la parrilla en la pantalla.
   function recuadro() {
-    const w = caja.clientWidth, h = caja.clientHeight, r = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    const w = area.clientWidth, h = area.clientHeight, r = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
     camara.updateMatrixWorld();
     producto.updateMatrixWorld();
     const p = new THREE.Vector3();
@@ -202,37 +230,44 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
     producto.position.copy(elegido);
     for (let i = 0; i < 40; i++) {
       const { x0, x1, y0, y1 } = recuadro();
-      const cabe = x0 > 0 && x1 < caja.clientWidth && y0 > 0 && y1 < caja.clientHeight;
-      if (cabe || Math.hypot(producto.position.x, producto.position.z) > 5) return;
+      const cabe = x0 > 0 && x1 < area.clientWidth && y0 > 0 && y1 < area.clientHeight;
+      if (cabe || Math.hypot(producto.position.x, producto.position.z) > (foto ? 8 : 5)) return;
       producto.position.multiplyScalar(1.04);
     }
   }
   function enfocar() {
-    const w = caja.clientWidth, h = caja.clientHeight;
+    const w = area.clientWidth, h = area.clientHeight;
     Object.assign(vista, { x: 0, y: 0, escala: 1, ancho: w, alto: h });
     if (eligiendo) {
       const r = panel.getBoundingClientRect();
       if (r.top > 1) vista.alto = r.top;
       else vista.ancho = r.left;
       const { x0, x1, y0, y1 } = recuadro();
-      // Abajo se deja lugar para los botones de escenario.
-      const libre = vista.alto - 66;
+      // Se deja lugar para los botones de arriba y los de escenario.
+      const libre = vista.alto - 66 - 52;
       const s = vista.escala = THREE.MathUtils.clamp(Math.min((vista.ancho - 24) / (x1 - x0), libre / (y1 - y0)), 0.45, 2.2);
       const correr = (centro: number, a: number, total: number, hueco: number) =>
         total * s < hueco ? (hueco - total * s) / 2 : THREE.MathUtils.clamp(a - centro * s, hueco - total * s, 0);
       vista.x = correr((x0 + x1) / 2, vista.ancho / 2, w, vista.ancho);
-      vista.y = correr((y0 + y1) / 2, 14 + libre / 2, h, vista.alto);
+      vista.y = correr((y0 + y1) / 2, 62 + libre / 2, h, vista.alto);
     }
-    tablero.style.transform = eligiendo ? `translate(${vista.x}px, ${vista.y}px) scale(${vista.escala})` : '';
+    area.style.transform = eligiendo ? `translate(${vista.x - area.offsetLeft}px, ${vista.y - area.offsetTop}px) scale(${vista.escala})` : '';
   }
 
   let puesta = false, tocada = 0;
+  // Solo con foto: si ya se arrastró, y cuándo se ajustó el piso.
+  let movida = false, ajustada = -Infinity;
+  const cuadricula = new THREE.GridHelper(6, 12, '#ff8a3d', '#ffffff');
+  Object.assign(cuadricula.material, { transparent: true, opacity: 0.55, fog: false, toneMapped: false });
+  cuadricula.position.y = 0.003;
+  cuadricula.visible = false;
+  producto.add(cuadricula);
   const indicar = (t: string) => { if ($('guia').textContent !== t) $('guia').textContent = t; };
   function poner(si: boolean) {
     puesta = si;
     tocada = performance.now();
     caja.classList.toggle('puesta', si);
-    indicar(si ? 'Arrástrala con el dedo o usa los botones.' + (congelada ? '' : ' Gira en el mismo lugar, sin caminar.') : 'Apunta al piso donde la quieres');
+    indicar(foto ? 'Arrastra la parrilla a su lugar y toca Siguiente. Si no calza, ajusta Piso y Tamaño.' : si ? 'Arrástrala con el dedo o usa los botones.' + (congelada ? '' : ' Gira en el mismo lugar, sin caminar.') : 'Apunta al piso donde la quieres');
   }
   poner(false);
 
@@ -240,12 +275,12 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
   let turno = 0;
   const haciaSol = new THREE.Vector3(), derecho = new THREE.Quaternion();
   function mirarLuz(ya = false) {
-    if (!video.videoWidth || (!ya && (congelada || turno++ % 150))) return;
+    if (!origen().ancho || (!ya && (congelada || turno++ % 150))) return;
     const { media, tono } = mirarEntorno((c, w, h) => {
       if (congelada) return void c.drawImage($<HTMLCanvasElement>('fondo'), 0, 0, w, h);
       // El mismo recorte que se ve en pantalla.
-      const e = Math.max(caja.clientWidth / video.videoWidth, caja.clientHeight / video.videoHeight);
-      const sw = caja.clientWidth / e, sh = caja.clientHeight / e;
+      const e = Math.max(area.clientWidth / video.videoWidth, area.clientHeight / video.videoHeight);
+      const sw = area.clientWidth / e, sh = area.clientHeight / e;
       c.drawImage(video, (video.videoWidth - sw) / 2, (video.videoHeight - sh) / 2, sw, sh, 0, 0, w, h);
     }, camara, luces.sol);
     fuego.ambientar(media, tono);
@@ -286,6 +321,7 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
     fuego.mover(performance.now());
     // Las medidas del piso se ven al ubicarla y se van solas, para que la imagen quede limpia.
     huella.visible = !eligiendo && (!puesta || performance.now() - tocada < 2500);
+    cuadricula.visible = performance.now() - ajustada < 1500;
     if (!borrando) renderer.render(escena, camara);
   }
   renderer.setAnimationLoop(cuadro);
@@ -293,7 +329,7 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
   // Arrastrar sobre el piso con un dedo. Con dos no pasa nada: el tamaño está bloqueado.
   let dedo: number | undefined;
   const agarre = new THREE.Vector3();
-  const lugar = (e: PointerEvent) => enPiso((e.offsetX / caja.clientWidth) * 2 - 1, 1 - (e.offsetY / caja.clientHeight) * 2);
+  const lugar = (e: PointerEvent) => enPiso((e.offsetX / area.clientWidth) * 2 - 1, 1 - (e.offsetY / area.clientHeight) * 2);
   oir(renderer.domElement, 'pointerdown', (e: PointerEvent) => {
     if (!puesta || dedo !== undefined) return;
     const p = lugar(e);
@@ -308,9 +344,16 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
     const nuevo = p && acercar(p.add(agarre));
     tocada = performance.now();
     if (nuevo) producto.position.copy(nuevo);
+    movida = true;
   });
   for (const t of ['pointerup', 'pointercancel']) oir(renderer.domElement, t, (e: PointerEvent) => {
-    if (e.pointerId === dedo) dedo = undefined;
+    if (e.pointerId !== dedo) return;
+    dedo = undefined;
+    // Con el panel abierto también se puede mover: la vista la sigue al soltarla.
+    if (eligiendo) {
+      elegido.copy(producto.position);
+      enfocar();
+    }
   });
   oir(document, 'gesturestart', (e: Event) => e.preventDefault());
 
@@ -332,6 +375,8 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
     cerca: () => mover(0, -PASO),
     'giro-izq': () => { producto.rotation.y -= GIRO; },
     'giro-der': () => { producto.rotation.y += GIRO; },
+    'armar-izq': () => { producto.rotation.y -= GIRO; },
+    'armar-der': () => { producto.rotation.y += GIRO; },
   };
   let repetir = 0;
   const soltar = () => clearInterval(repetir);
@@ -352,7 +397,11 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
   }
 
   oir($('poner'), 'click', () => poner(true));
-  oir($('mover'), 'click', () => { soltarImagen(); poner(false); });
+  oir($('mover'), 'click', () => {
+    if (foto) return partir();
+    soltarImagen();
+    poner(false);
+  });
 
   // Quitar lo que ya hay en el lugar: se trabaja sobre la imagen congelada.
   const listo = $<HTMLButtonElement>('borrar-listo'), cancelar = $<HTMLButtonElement>('borrar-no');
@@ -365,8 +414,14 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
     listo.disabled = !hay && !termina;
   }
   let borrador: ReturnType<typeof crearBorrador> | undefined;
-  borrador = crearBorrador(caja, $<HTMLCanvasElement>('fondo'), $<HTMLCanvasElement>('trazo'), fin.signal, alPintar);
+  borrador = crearBorrador(area, $<HTMLCanvasElement>('fondo'), $<HTMLCanvasElement>('trazo'), fin.signal, alPintar);
+  function fijar() {
+    const { imagen, ancho, alto } = origen();
+    borrador!.congelar(imagen, ancho, alto, densidad());
+  }
   function soltarImagen() {
+    // La foto ya está quieta.
+    if (foto) return;
     congelada = false;
     caja.classList.remove('congelada');
   }
@@ -380,12 +435,61 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
   }
   soltarImagen();
   pintar(false);
+
+  // Con foto propia: el piso y el tamaño se ajustan a ojo, sin que la parrilla se mueva de su lugar en la imagen.
+  const reglaPiso = $<HTMLInputElement>('regla-piso'), reglaPorte = $<HTMLInputElement>('regla-porte');
+  const base = new THREE.Vector3();
+  function inclinar() {
+    camara.position.y = ALTURA_FOTO * 2.6 ** -Number(reglaPorte.value);
+    camara.rotation.set(-THREE.MathUtils.degToRad(Number(reglaPiso.value)), 0, 0);
+    camara.updateMatrixWorld();
+  }
+  function ajustar() {
+    base.copy(producto.position).project(camara);
+    inclinar();
+    const p = enPiso(base.x, base.y);
+    if (p) producto.position.copy(p);
+    tocada = ajustada = performance.now();
+  }
+  function partir() {
+    fijar();
+    movida = false;
+    reglaPiso.value = String(PISO_FOTO);
+    reglaPorte.value = '0';
+    inclinar();
+    producto.position.copy(enPiso(0, -0.45) ?? new THREE.Vector3(0, 0, -3));
+    // Un poco de lado se aprecia mejor.
+    producto.rotation.y = 0.35;
+    elegido.copy(producto.position);
+    alejar();
+    mirarLuz(true);
+    poner(true);
+  }
+  // La imagen, muy desenfocada, para rellenar los costados.
+  function rellenar() {
+    const borroso = document.createElement('canvas');
+    borroso.width = 12;
+    borroso.height = 26;
+    borroso.getContext('2d')!.drawImage($<HTMLCanvasElement>('fondo'), 0, 0, 12, 26);
+    caja.style.backgroundImage = `url(${borroso.toDataURL()})`;
+  }
+  if (foto) {
+    congelada = true;
+    caja.classList.add('congelada');
+    for (const r of [reglaPiso, reglaPorte]) {
+      oir(r, 'input', ajustar);
+      oir(r, 'change', () => mirarLuz(true));
+    }
+    partir();
+    rellenar();
+  }
+
   const empezar = () => {
-    if (!video.videoWidth || !hayMovimiento) return;
+    if (!foto && (!video.videoWidth || !hayMovimiento)) return;
     estabaCongelada = congelada;
     if (!congelada) {
       camara.quaternion.copy(apunta);
-      borrador!.congelar(video);
+      fijar();
       congelada = true;
       mirarLuz(true);
       caja.classList.add('congelada');
@@ -419,7 +523,7 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
       return;
     }
     // La parrilla nueva queda donde estaba lo borrado.
-    const base = borrador!.lugar(), p = base && !puesta && enPiso(base.x * 2 - 1, 1 - base.y * 2);
+    const hueco = borrador!.lugar(), p = hueco && (!puesta || (foto && !movida)) && enPiso(hueco.x * 2 - 1, 1 - hueco.y * 2);
     if (p) {
       const nuevo = acercar(p.multiplyScalar(1 + medida.z / 2 / Math.hypot(p.x, p.z)));
       if (nuevo) producto.position.copy(nuevo);
@@ -432,7 +536,7 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
   function elegir(si: boolean) {
     if (si && !congelada) {
       camara.quaternion.copy(apunta);
-      borrador!.congelar(video);
+      fijar();
       congelada = soloParaElegir = true;
       mirarLuz(true);
       caja.classList.add('congelada');
@@ -442,33 +546,46 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
       soltarImagen();
     }
     // Si la imagen se achica, los costados se rellenan con la misma foto desenfocada.
-    if (si) {
-      const borroso = document.createElement('canvas');
-      borroso.width = 12;
-      borroso.height = 26;
-      borroso.getContext('2d')!.drawImage($<HTMLCanvasElement>('fondo'), 0, 0, 12, 26);
-      caja.style.backgroundImage = `url(${borroso.toDataURL()})`;
-    } else caja.style.backgroundImage = '';
+    if (si) rellenar();
+    else if (!foto) caja.style.backgroundImage = '';
     if (si) elegido.copy(producto.position);
     eligiendo = si;
     document.body.classList.toggle('eligiendo', si);
     enfocar();
-    if (!si) poner(true);
+    if (si) indicar('Elige parrilla y accesorios. También puedes arrastrarla para moverla.');
+    else poner(true);
   }
-  oir($('elegir'), 'click', () => elegir(true));
-  oir($('elegir-listo'), 'click', () => {
+  oir($('elegir'), 'click', () => {
+    history.pushState({ patio: 'armar' }, '');
+    elegir(true);
+  });
+  // "Atrás", en la pantalla o en el teléfono, vuelve un paso sin perder nada.
+  history.pushState({ patio: 'ubicar' }, '');
+  const atras = () => history.back();
+  oir($('elegir-listo'), 'click', atras);
+  oir($('cerrar'), 'click', atras);
+  oir(window, 'popstate', () => {
+    const cotizacion = $<HTMLDialogElement>('pedido');
+    if (cotizacion.open || borrando) {
+      history.pushState({ patio: eligiendo ? 'armar' : 'ubicar' }, '');
+      if (cotizacion.open) cotizacion.close();
+      // Si justo está borrando, el botón está apagado y se espera a que termine.
+      else cancelar.click();
+      return;
+    }
+    if (!eligiendo) return cerrar();
     elegir(false);
     if (armado.sinCampana()) indicar('La campana no se dibuja aquí porque va colgada del muro, pero sigue en tu cotización.');
   });
 
   // Fondo y parrilla en una sola imagen.
   function componer() {
-    huella.visible = false;
+    huella.visible = cuadricula.visible = false;
     const dibujo = document.createElement('canvas');
     dibujo.width = renderer.domElement.width;
     dibujo.height = renderer.domElement.height;
     const c = dibujo.getContext('2d')!;
-    const { width: w, height: h } = dibujo, vw = video.videoWidth, vh = video.videoHeight;
+    const { width: w, height: h } = dibujo, vw = origen().ancho, vh = origen().alto;
     const e = Math.max(w / vw, h / vh);
     if (congelada) c.drawImage($<HTMLCanvasElement>('fondo'), 0, 0, w, h);
     else c.drawImage(video, (w - vw * e) / 2, (h - vh * e) / 2, vw * e, vh * e);
@@ -495,23 +612,26 @@ export async function abrirCamara(armado: Armado, estatura: number, alCerrar: ()
     armado.oir(() => {});
     fin.abort();
     renderer.setAnimationLoop(null);
-    for (const pista of flujo.getTracks()) pista.stop();
+    for (const pista of flujo?.getTracks() ?? []) pista.stop();
     video.srcObject = null;
     renderer.dispose();
     renderer.forceContextLoss();
     lienzo.replaceChildren();
+    area.removeAttribute('style');
+    caja.style.backgroundImage = '';
+    caja.classList.remove('con-foto', 'congelada');
     caja.hidden = true;
     document.body.classList.remove('con-camara');
     alCerrar();
   }
-  oir($('cerrar'), 'click', cerrar);
 
   return {
     // Para la cotización: la parte de la imagen que se está viendo.
     foto() {
-      const todo = componer(), d = todo.width / caja.clientWidth, { y, escala, alto } = vista;
+      const todo = componer(), d = todo.width / area.clientWidth, { escala } = vista;
       // Sin los costados de relleno.
-      const ancho = Math.min(vista.ancho, caja.clientWidth * escala), x = Math.min(0, vista.x);
+      const ancho = Math.min(vista.ancho, area.clientWidth * escala), x = Math.min(0, vista.x);
+      const alto = Math.min(vista.alto, area.clientHeight * escala), y = Math.min(0, vista.y);
       const recorte = document.createElement('canvas');
       recorte.width = Math.round(Math.min(ancho * 2, 1600));
       recorte.height = Math.round((recorte.width * alto) / ancho);

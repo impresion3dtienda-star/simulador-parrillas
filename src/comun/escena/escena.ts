@@ -5,6 +5,7 @@ import { crearModelo } from './modelos';
 import { crearDiametro, crearMedidas, rotulo } from './ambiente';
 import { crearAcabado } from './acabado';
 import { crearCielo } from './cielo';
+import { encender, NOCHE } from './noche';
 import { alCambiarTexturas, esTelefono } from './superficies';
 import type { Terreno } from './obra';
 
@@ -43,6 +44,7 @@ export function crearEscena(
   puestos: Puesto[],
   ambientes: Ambiente[],
   primero: Ambiente,
+  noche: boolean,
   alTocar: (id: string, espacio?: number) => void,
   alCambiarVista: (v: Vista) => void,
 ) {
@@ -77,34 +79,44 @@ export function crearEscena(
   escena.add(sol, contraluz);
 
   // Cada ambiente se arma la primera vez que se elige y queda guardado.
-  const armados = new Map<string, { terreno: Terreno; reflejos: THREE.Texture; niebla: THREE.Fog }>();
+  const terrenos = new Map<string, Terreno>();
+  const armados = new Map<string, { terreno: Terreno; luz: typeof NOCHE; domo: THREE.Object3D; reflejos: THREE.Texture; niebla: THREE.Fog }>();
   function armar({ id, crear }: Ambiente) {
-    let a = armados.get(id);
+    const clave = id + (noche ? '-noche' : '');
+    let a = armados.get(clave);
     if (a) return a;
-    const terreno = crear();
-    const domo = crearCielo(terreno.cielo, new THREE.Vector3(...terreno.sol.desde));
+    let terreno = terrenos.get(id);
+    if (!terreno) {
+      terrenos.set(id, (terreno = crear()));
+      escena.add(terreno.grupo);
+    }
+    const luz = noche ? NOCHE : terreno;
+    const domo = crearCielo(luz.cielo, new THREE.Vector3(...luz.sol.desde));
     const soloCielo = new THREE.Scene();
     soloCielo.add(domo);
     const reflejos = pmrem.fromScene(soloCielo, 0.01, 0.1, 100).texture;
     terreno.grupo.add(domo);
-    escena.add(terreno.grupo);
-    const bruma = new THREE.Color(terreno.cielo.horizonte).multiplyScalar(terreno.cielo.fuerza * 0.95);
-    armados.set(id, (a = { terreno, reflejos, niebla: new THREE.Fog(bruma, 34, 95) }));
+    const bruma = new THREE.Color(luz.cielo.horizonte).multiplyScalar(luz.cielo.fuerza * 0.95);
+    armados.set(clave, (a = { terreno, luz, domo, reflejos, niebla: new THREE.Fog(bruma, 34, 95) }));
     return a;
   }
   const centroPatio = new THREE.Vector3(0.4, -0.5, 2);
   let actual = armar(primero);
   let conSoporte = true;
 
+  let elegido = primero;
   function ponerAmbiente(ambiente: Ambiente) {
-    actual.terreno.grupo.visible = false;
+    elegido = ambiente;
+    actual.terreno.grupo.visible = actual.domo.visible = false;
     actual.terreno.soporte.removeFromParent();
     actual = armar(ambiente);
-    const { terreno, reflejos } = actual;
+    const { terreno, luz, domo, reflejos } = actual;
+    domo.visible = true;
+    encender(terreno.grupo, noche, 3.4, 1.6);
     escena.environment = reflejos;
-    escena.environmentIntensity = terreno.ambiente;
-    renderer.toneMappingExposure = terreno.exposicion;
-    for (const [l, d, lejos] of [[sol, terreno.sol, 2.6], [contraluz, terreno.contraluz, 1]] as const) {
+    escena.environmentIntensity = luz.ambiente;
+    renderer.toneMappingExposure = luz.exposicion;
+    for (const [l, d, lejos] of [[sol, luz.sol, 2.6], [contraluz, luz.contraluz, 1]] as const) {
       l.position.set(...d.desde).multiplyScalar(lejos).add(centroPatio);
       l.target.position.copy(centroPatio);
       escena.add(l.target);
@@ -113,6 +125,7 @@ export function crearEscena(
     }
     terreno.soporte.visible = conSoporte;
     lugares.get(puestos[0].id)!.grupo.add(terreno.soporte);
+    for (const l of lugares.values()) encender(l.fuego, noche, 4, 2);
     terreno.grupo.visible = true;
     escena.fog = actual.niebla;
     sombrear();
@@ -464,6 +477,13 @@ export function crearEscena(
       preparar(() => {
         ponerAmbiente(ambientes.find((a) => a.id === id)!);
         if (vista === 'panorama' && !movida) mover(vista, true);
+      });
+    },
+    cambiarNoche(si: boolean) {
+      noche = si;
+      preparar(() => {
+        ponerAmbiente(elegido);
+        if (!movida) mover(vista, true);
       });
     },
     // Devuelve la memoria antes de pasar a la cámara.

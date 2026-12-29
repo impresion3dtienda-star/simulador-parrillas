@@ -15,7 +15,8 @@ try {
   const primero = ambientes.find((a) => a.id === pedido) ?? ambientes[0];
   let marcarVista: ReturnType<typeof crearBarraVista> | undefined;
   let armador: ReturnType<typeof crearConfigurador> | undefined;
-  const escena = crearEscena($('vista'), modelos, ambientes, primero, (id, espacio) => {
+  const deNoche = sessionStorage.getItem('noche') === 'si';
+  const escena = crearEscena($('vista'), modelos, ambientes, primero, deNoche, (id, espacio) => {
     armador?.activar(id);
     if (espacio !== undefined) armador?.elegirEspacio(id, espacio);
   }, (vista) => marcarVista?.(vista));
@@ -34,7 +35,19 @@ try {
     escena.cerrar();
     location.href = 'prueba-patio/';
   });
-  $('ambientes').append(patio);
+  // Día o noche, en el ambiente que se esté viendo.
+  const noche = document.createElement('button');
+  noche.type = 'button';
+  noche.id = 'noche';
+  noche.textContent = 'Noche';
+  noche.setAttribute('aria-pressed', String(deNoche));
+  noche.addEventListener('click', () => {
+    const si = noche.getAttribute('aria-pressed') !== 'true';
+    noche.setAttribute('aria-pressed', String(si));
+    sessionStorage.setItem('noche', si ? 'si' : 'no');
+    escena.cambiarNoche(si);
+  });
+  $('ambientes').append(patio, document.createElement('i'), noche);
   addEventListener('pageshow', (e) => e.persisted && location.reload());
 } catch (error) {
   console.error(error);

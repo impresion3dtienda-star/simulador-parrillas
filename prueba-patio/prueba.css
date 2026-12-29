@@ -6,6 +6,10 @@
 #ver { width: 100%; min-height: 54px; border: 0; border-radius: 12px; background: #ff8a3d; color: #1a1008; font-size: 1.05rem; font-weight: 700; }
 #ver:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #ver:disabled { opacity: 0.6; }
+#usar-foto { width: 100%; min-height: 54px; margin-top: 10px; border: 1px solid #ff8a3d; border-radius: 12px; background: none; font-size: 1.05rem; font-weight: 700; }
+#usar-foto:disabled { opacity: 0.6; }
+#inicio h2 { margin: 20px 0 0; }
+#inicio h2 + ol { margin-top: 8px; }
 #aviso { margin: 10px 0 0; font-size: 0.9rem; color: #ffc49b; }
 #aviso:empty { display: none; }
 #aviso a { color: inherit; }
@@ -43,24 +47,38 @@ select { min-height: 44px; padding: 0 12px; border: 1px solid #5a5e66; border-ra
 .borrando .pintar { display: grid; }
 .cruz { display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
 #lejos { grid-area: 1 / 2; } #izquierda { grid-area: 2 / 1; } #derecha { grid-area: 2 / 3; } #cerca { grid-area: 3 / 2; }
+/* Con foto propia: reglas en vez de flechas, porque la parrilla se arrastra. */
+.reglas { display: none; flex: 1; gap: 8px; min-width: 0; max-width: 320px; }
+.con-foto .reglas { display: grid; }
+.con-foto .cruz { display: none; }
+.reglas label { display: grid; gap: 2px; padding: 9px 12px 5px; border-radius: 12px; background: #141518d9; font-size: 0.85rem; font-weight: 600; }
+.reglas input { width: 100%; height: 34px; margin: 0; accent-color: #ff8a3d; }
+#camara.con-foto { background: #141518 center / cover; }
+.con-foto #video { display: none; }
 .lado { display: grid; gap: 8px; width: 160px; }
 .giros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .lado button { min-height: 46px; font-size: 0.92rem; }
 .giros button { font-size: 1.4rem; }
 /* Elegir piezas: el panel del simulador, abajo (o al lado en pantallas anchas) */
-aside, #elegir-listo, body > #ambientes { visibility: hidden; position: fixed; z-index: 20; }
+aside, #elegir-listo, #armar-giros, body > #ambientes { visibility: hidden; position: fixed; z-index: 20; }
 aside { right: 0; top: 0; bottom: 0; width: 360px; background: var(--fondo); }
 body > #ambientes { left: calc((100% - 360px) / 2); bottom: 14px; }
-#elegir-listo { top: 12px; right: 372px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #ff8a3d; color: #1a1008; font-weight: 700; }
-.eligiendo :is(aside, #elegir-listo, #ambientes) { visibility: visible; }
+#elegir-listo { top: 12px; left: 12px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #fff; color: #141518; font-weight: 700; }
+.eligiendo :is(aside, #elegir-listo, #armar-giros, #ambientes) { visibility: visible; }
+#armar-giros { top: 12px; right: 372px; display: flex; gap: 8px; }
+#armar-giros button { width: 48px; height: 44px; border: 0; border-radius: 12px; background: #141518d9; font-size: 1.4rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* La indicación se muestra unos segundos y deja ver la parrilla. */
+.eligiendo #guia { top: 66px; left: 12px; right: auto; max-width: min(320px, calc(100% - 24px)); pointer-events: none; animation: apagar 5s forwards; }
+@keyframes apagar { 80% { opacity: 1; } 100% { opacity: 0; } }
 .eligiendo #camara { background: var(--fondo) center / cover; }
-.eligiendo #camara :is(.controles, #guia, #cerrar) { display: none; }
-.eligiendo #lienzo canvas { pointer-events: none; }
+.eligiendo #camara :is(.controles, #cerrar) { display: none; }
 /* La foto del patio es más alta que ancha: se muestra entera. */
 #pedido-foto { height: 230px !important; object-fit: contain; }
 #total-barra { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 @media (max-width: 800px) {
   aside { top: 44%; left: 0; width: auto; }
   body > #ambientes { left: 50%; bottom: calc(56% + 10px); }
-  #elegir-listo { right: 12px; top: max(12px, env(safe-area-inset-top)); }
+  #elegir-listo { top: max(12px, env(safe-area-inset-top)); }
+  #armar-giros { right: 12px; top: max(12px, env(safe-area-inset-top)); }
+  .eligiendo #guia { top: calc(max(12px, env(safe-area-inset-top)) + 54px); }
 }

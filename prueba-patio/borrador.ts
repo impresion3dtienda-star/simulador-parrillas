@@ -27,13 +27,13 @@ export function crearBorrador(caja: HTMLElement, fondo: HTMLCanvasElement, trazo
   let puntos: [number, number][] = [], dedo: number | undefined, hay = false;
   let ocupado = false;
 
-  function congelar(video: HTMLVideoElement) {
-    const { clientWidth: w, clientHeight: h } = caja, d = Math.min(devicePixelRatio, 2);
+  function congelar(origen: CanvasImageSource, ancho: number, alto: number, d: number) {
+    const { clientWidth: w, clientHeight: h } = caja;
     fondo.width = Math.round(w * d);
     fondo.height = Math.round(h * d);
-    const e = Math.max(fondo.width / video.videoWidth, fondo.height / video.videoHeight);
-    const vw = video.videoWidth * e, vh = video.videoHeight * e;
-    f.drawImage(video, (fondo.width - vw) / 2, (fondo.height - vh) / 2, vw, vh);
+    const e = Math.max(fondo.width / ancho, fondo.height / alto);
+    const vw = ancho * e, vh = alto * e;
+    f.drawImage(origen, (fondo.width - vw) / 2, (fondo.height - vh) / 2, vw, vh);
   }
   function limpiar() {
     trazo.width = caja.clientWidth;

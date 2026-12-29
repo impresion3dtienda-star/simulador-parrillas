@@ -5,6 +5,7 @@ import { crearSelector } from '../src/comun/interfaz/panel';
 import { ambientes } from '../src/productos/parrilla/escenarios/ambientes';
 import { pasoInterrumpido } from './borrador';
 import { abrirCamara } from './camara';
+import { leerFoto } from './foto';
 import { crearArmado } from './armado';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -62,7 +63,7 @@ $('ver').addEventListener('click', async () => {
     enlace.target = '_blank';
     enlace.rel = 'noopener';
     enlace.textContent = 'Enviarme el enlace por WhatsApp';
-    return $('aviso').replaceChildren('Esto necesita la cámara del teléfono. Abre el simulador ahí y toca Mi patio. ', enlace);
+    return $('aviso').replaceChildren('La cámara funciona desde el teléfono: abre el simulador ahí y toca Mi patio. En este computador puedes usar una foto. ', enlace);
   }
   $('aviso').textContent = '';
   localStorage.setItem('estatura', estatura.value);
@@ -75,6 +76,26 @@ $('ver').addEventListener('click', async () => {
     $('aviso').textContent = 'Falta el permiso de cámara o de movimiento. Recarga la página, toca el botón y elige Permitir.';
   }
   boton.disabled = false;
+});
+// Con una foto no se necesita estar en el lugar, ni teléfono.
+const archivo = $('archivo') as HTMLInputElement, usarFoto = $('usar-foto') as HTMLButtonElement;
+usarFoto.addEventListener('click', () => archivo.click());
+archivo.addEventListener('change', async () => {
+  const elegido = archivo.files?.[0];
+  archivo.value = '';
+  if (!elegido) return;
+  $('aviso').textContent = '';
+  usarFoto.disabled = true;
+  usarFoto.textContent = 'Abriendo la foto…';
+  try {
+    const foto = await leerFoto(elegido);
+    camara = await abrirCamara(armado, Number(estatura.value), () => ($('elegida').textContent = $('detalle').textContent), foto);
+  } catch (error) {
+    console.error(error);
+    $('aviso').textContent = 'No se pudo abrir esa foto. Prueba con otra, ojalá en formato JPG.';
+  }
+  usarFoto.disabled = false;
+  usarFoto.textContent = 'Usar una foto';
 });
 const avisarSinCamara = () => {
   if (location.hash === '#sin-camara')
