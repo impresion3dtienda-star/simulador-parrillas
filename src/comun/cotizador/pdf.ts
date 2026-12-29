@@ -10,6 +10,8 @@ export function crearPdf(titulo: string, c: Cotizacion, foto?: Foto) {
   pdf.setFont('helvetica', 'normal').setFontSize(10).setTextColor(100);
   pdf.text(new Date().toLocaleDateString('es-CL'), 195, y, { align: 'right' });
   pdf.text(c.modelo, 15, (y += 7));
+  for (const dato of c.cliente ?? [])
+    for (const renglon of pdf.splitTextToSize(dato, 180)) pdf.text(renglon, 15, (y += 5));
   y += 6;
   if (foto) {
     // Cabe en 180 x 100 mm sin deformarse.
@@ -29,12 +31,12 @@ export function crearPdf(titulo: string, c: Cotizacion, foto?: Foto) {
     pdf.setDrawColor(220).line(15, y + 2.5, 195, y + 2.5);
     y += 8;
   }
-  if (y > 265) {
+  if (y > 235) {
     pdf.addPage();
     y = 20;
   }
   pdf.setFont('helvetica', 'bold').setFontSize(14).text('Total referencial', 15, (y += 4));
   pdf.text(c.total, 195, y, { align: 'right' });
-  pdf.setFont('helvetica', 'normal').setFontSize(9).setTextColor(100).text(AVISO, 15, y + 10);
+  pdf.setFont('helvetica', 'normal').setFontSize(9).setTextColor(100).text([...(c.condiciones ?? []), '', AVISO], 15, y + 10);
   return pdf;
 }

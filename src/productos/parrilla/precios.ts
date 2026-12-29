@@ -85,5 +85,25 @@ export const precios: Record<string, number> = {
   'F07-09': 95000, // Zero Inox: plancha anular
 };
 
+// DE EJEMPLO: instalación según el modelo. Se suma solo si el cliente la pide.
+export const instalacion: Record<string, number> = {
+  empotrada: 150000, // En ladrillo
+  bandeja: 100000,
+  movil: 40000,
+  circular: 90000,
+  cuadrada: 80000,
+  fogon: 60000,
+};
+
+// Van en la cotización, el mensaje y el PDF. Por ahora, a revisar.
+export const condiciones = [
+  'Precios con IVA incluido.',
+  'Entrega estimada: 7 días.',
+  'Con despacho, o puedes retirarla.',
+  'Garantía: 3 meses.',
+  'Cotización válida por 30 días.',
+  'Forma de pago: a coordinar.',
+];
+
 // Número que recibe las cotizaciones (código de país, sin + ni espacios).
 export const whatsapp = '56945190307';

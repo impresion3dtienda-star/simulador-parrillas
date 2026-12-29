@@ -173,7 +173,7 @@ export function crearPanel(o: Opciones) {
   });
 
   function pintar() {
-    cotizacion = { modelo: '', lineas: [], total: '' };
+    cotizacion = { modelo: '', lineas: [], total: '', monto: 0 };
     const elegidas: Pieza[] = [];
     const sumar = (pieza: Pieza, detalle: string) => {
       elegidas.push(pieza);
@@ -187,7 +187,8 @@ export function crearPanel(o: Opciones) {
     });
     for (const pieza of o.accesorios)
       if (corresponde(pieza) && o.activos.has(pieza.codigo)) sumar(pieza, 'Accesorio');
-    cotizacion.total = pesos(total(elegidas, o.precios));
+    cotizacion.monto = total(elegidas, o.precios);
+    cotizacion.total = pesos(cotizacion.monto);
 
     botonesEspacio.forEach((boton, i) => {
       boton.replaceChildren(

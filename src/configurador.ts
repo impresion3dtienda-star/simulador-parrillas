@@ -8,7 +8,7 @@ import { contenidoEspacio } from './productos/parrilla/parrilla';
 import { modelos, type Modelo } from './productos/parrilla/modelos';
 import { retrato } from './productos/parrilla/retratos';
 import { fichaFogon } from './productos/fogones/modeloFogon';
-import { precios, whatsapp } from './productos/parrilla/precios';
+import { condiciones, instalacion, precios, whatsapp } from './productos/parrilla/precios';
 import { mensajeWhatsapp, type Cotizacion } from './comun/cotizador/cotizador';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -91,11 +91,13 @@ export function crearConfigurador(aside: HTMLElement, escena: Escenario, avisar:
   const cotizacion = (): Cotizacion => ({
     ...paneles.get(elegido)!.panel.cotizacion(),
     modelo: modelos.find((m) => m.id === elegido)!.detalle,
+    condiciones,
   });
 
   const pintarTotal = crearPedido({
     marca: 'Origen Quincho',
     cotizacion,
+    instalacion: () => ({ modelo: elegido, valor: instalacion[elegido] }),
     foto: () => escena.foto().datos,
     siguiente: () => abrirPaso(paso + 1),
     // Un enlace de WhatsApp solo lleva texto; el PDF va por su propio botón.

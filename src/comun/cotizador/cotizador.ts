@@ -13,6 +13,11 @@ export interface Cotizacion {
   modelo: string;
   lineas: { nombre: string; detalle: string; valor: string }[];
   total: string;
+  monto: number;
+  // IVA, entrega, garantía y vigencia.
+  condiciones?: string[];
+  // Lo que el cliente quiso contar de sí mismo, una línea por dato.
+  cliente?: string[];
 }
 
 export const AVISO = 'Cotización referencial con precios de ejemplo. Diseño y medidas por confirmar.';
@@ -25,6 +30,8 @@ export function mensajeWhatsapp(numero: string, c: Cotizacion) {
     ...c.lineas.map((l) => `• ${l.nombre} (${l.detalle}): ${l.valor}`),
     '',
     `Total referencial: ${c.total}`,
+    ...(c.condiciones?.length ? ['', ...c.condiciones] : []),
+    ...(c.cliente?.length ? ['', ...c.cliente] : []),
   ].join('\n');
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }

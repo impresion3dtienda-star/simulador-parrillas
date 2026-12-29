@@ -20,10 +20,22 @@ export function ponerPanel(aside: HTMLElement) {
         </header>
         <div id="pedido-cuerpo">
           <img id="pedido-foto" alt="Así quedó tu parrilla" />
+          <fieldset class="cliente">
+            <legend>Tus datos</legend>
+            <label>Nombre<input type="text" id="cliente-nombre" autocomplete="name" maxlength="60" /></label>
+            <label>Comuna<select id="cliente-comuna"><option value="">Elige tu comuna</option></select></label>
+            <label>¿Necesitas instalación?<select id="cliente-instalacion"><option value="">Elige una opción</option><option>Sí</option><option>No</option></select></label>
+            <label>¿Cómo la recibes?<select id="cliente-entrega"><option value="">Elige una opción</option><option>Despacho</option><option>Retiro</option></select></label>
+            <label>¿Para cuándo la necesitas?<select id="cliente-plazo"><option value="">Elige una opción</option><option>Lo antes posible</option><option>Este mes</option><option>Solo estoy cotizando</option></select></label>
+            <label>Medidas del espacio (opcional)<input type="text" id="cliente-medidas" maxlength="80" placeholder="Ancho × fondo × alto, en cm" /></label>
+            <label>¿Ya tienes la base de ladrillo?<select id="cliente-base"><option value="">No lo sé</option><option>Sí</option><option>No</option></select></label>
+            <label>Comentario (opcional)<textarea id="cliente-comentario" rows="2" maxlength="300"></textarea></label>
+          </fieldset>
           <div class="resumen" id="pedido-lineas"></div>
+          <ul class="condiciones" id="pedido-condiciones"></ul>
         </div>
         <div class="acciones">
-          <p class="total"><span>Total<small>Referencial · precios de ejemplo</small></span><b id="pedido-total"></b></p>
+          <p class="total"><span>Total<small>IVA incluido · precios de ejemplo</small></span><b id="pedido-total"></b></p>
           <button type="button" class="principal" id="enviar">Enviar por WhatsApp</button>
           <button type="button" id="enviar-foto">Enviar foto</button>
           <div class="par">

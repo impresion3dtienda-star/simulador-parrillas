@@ -32,7 +32,7 @@ Lo creamos nosotros y lo usan los clientes, desde el computador o el teléfono.
 Precio fijo del tamaño + suma de cada pieza agregada. Lo que sea a medida queda "a confirmar".
 
 ## Cotización
-El botón de WhatsApp envía el detalle y el total como texto (un enlace no puede adjuntar archivos). **Enviar foto** comparte una imagen con la parrilla, el modelo y el total (`src/comun/cotizador/tarjeta.ts`): en el teléfono abre el menú de compartir y la persona elige el chat; en el computador se descarga. El PDF se descarga aparte. Más adelante se pueden sumar otras integraciones.
+El botón de WhatsApp envía el detalle y el total como texto (un enlace no puede adjuntar archivos). La cotización tiene datos del cliente (comunas en `src/comun/cotizador/comunas.ts`) que van en el mensaje y en el PDF. La instalación por modelo y las condiciones (IVA, entrega, garantía, vigencia) están en `precios.ts`. **Enviar foto** comparte una imagen con la parrilla, el modelo y el total (`src/comun/cotizador/tarjeta.ts`): en el teléfono abre el menú de compartir y la persona elige el chat; en el computador se descarga. El PDF se descarga aparte. Más adelante se pueden sumar otras integraciones.
 
 ## Estructura
 ```
