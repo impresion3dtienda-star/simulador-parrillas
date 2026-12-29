@@ -94,6 +94,7 @@ export function crearConfigurador(aside: HTMLElement, escena: Escenario, avisar:
   });
 
   const pintarTotal = crearPedido({
+    marca: 'Origen Quincho',
     cotizacion,
     foto: () => escena.foto().datos,
     siguiente: () => abrirPaso(paso + 1),

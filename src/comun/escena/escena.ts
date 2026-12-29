@@ -422,14 +422,26 @@ export function crearEscena(
         camara.updateMatrixWorld();
       }
       if (general) lugares.forEach((l) => (l.cartel.visible = false));
+      // Sin el marco de selección, y con más detalle si el equipo lo permite.
+      const conMarco = marco.visible, normal = renderer.getPixelRatio();
+      const fina = calidad === 2 ? Math.max(normal, Math.min(2.5, 1200 / contenedor.clientWidth)) : normal;
+      const afinar = (d: number) => {
+        if (fina === normal) return;
+        renderer.setPixelRatio(d);
+        acabado.densidad(d);
+      };
+      marco.visible = false;
+      afinar(fina);
       dibujar();
       const datos = renderer.domElement.toDataURL('image/jpeg', 0.85);
       if (e) {
         camara.position.copy(lugar);
         camara.lookAt(mira);
         if (general) lugares.forEach((l) => (l.cartel.visible = true));
-        dibujar();
       }
+      marco.visible = conMarco;
+      afinar(normal);
+      dibujar();
       return { datos, proporcion: camara.aspect };
     },
     agregar(id: string, pieza: Pieza, [x, y, z]: Punto, giro = 0) {

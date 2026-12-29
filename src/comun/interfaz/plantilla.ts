@@ -25,11 +25,12 @@ export function ponerPanel(aside: HTMLElement) {
         <div class="acciones">
           <p class="total"><span>Total<small>Referencial · precios de ejemplo</small></span><b id="pedido-total"></b></p>
           <button type="button" class="principal" id="enviar">Enviar por WhatsApp</button>
+          <button type="button" id="enviar-foto">Enviar foto</button>
           <div class="par">
             <button type="button" id="descargar">Descargar PDF</button>
             <button type="button" id="pedido-seguir">Seguir armando</button>
           </div>
-          <p class="nota">Aún no pagas nada: por WhatsApp se confirman el precio, la entrega y la forma de pago.</p>
+          <p class="nota">Aún no pagas nada. Envía primero el pedido y después la foto, en el mismo chat.</p>
           <p class="nota" id="pedido-aviso" role="status"></p>
         </div>
       </div>
