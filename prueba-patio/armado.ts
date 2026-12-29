@@ -5,6 +5,7 @@ import type { Escenario } from '../src/configurador';
 import { crearModelo } from '../src/comun/escena/modelos';
 import { crearObra, PISO } from '../src/comun/escena/obra';
 import { material } from '../src/comun/escena/materiales';
+import { superficie } from '../src/comun/escena/superficies';
 import { hogar } from '../src/productos/parrilla/escenarios/hogar';
 
 const CAMPANA = 'Q-006';
@@ -31,9 +32,9 @@ export function crearArmado() {
   // La de ladrillo lleva su obra, y el mesón su pedestal hasta el piso.
   function ponerObra(g: THREE.Group) {
     const o = crearObra(), p = crearObra();
-    hogar(o, material.refractario, material.refractario);
-    o.caja(1.17, 0.03, 0.68, material.refractario, 0, 0, -0.3);
-    p.caja(0.4, 0.905, 0.4, material.refractario, 0.815, 0, -0.25);
+    hogar(o, superficie.ladrillo(), superficie.greda());
+    o.caja(1.17, 0.03, 0.68, superficie.ladrillo(), 0, 0, -0.3);
+    p.caja(0.4, 0.905, 0.4, superficie.ladrillo(), 0.815, 0, -0.25);
     soporte = p.grupo;
     soporte.visible = conSoporte;
     g.add(o.grupo, soporte);
@@ -94,7 +95,7 @@ export function crearArmado() {
 
   // Tamaño de lo que se ve.
   function medir(o: THREE.Object3D = cuerpo) {
-    const caja = new THREE.Box3(), una = new THREE.Box3();
+    const caja = new THREE.Box3(), una = new THREE.Box3(), paso = new THREE.Matrix4();
     // Medida en su propio lugar, sin importar dónde esté puesta la parrilla.
     o.updateWorldMatrix(true, true);
     const inversa = o.matrixWorld.clone().invert();
@@ -108,12 +109,27 @@ export function crearArmado() {
         if (!malla.geometry.boundingBox) malla.geometry.computeBoundingBox();
         una.copy(malla.geometry.boundingBox!);
       }
-      caja.union(una.applyMatrix4(malla.matrixWorld).applyMatrix4(inversa));
+      // Se juntan los dos giros antes: uno por uno, la caja se agranda.
+      caja.union(una.applyMatrix4(paso.multiplyMatrices(inversa, malla.matrixWorld)));
+    });
+    return caja;
+  }
+  // Lugar de las brasas, para su resplandor y su humo.
+  function brasas() {
+    const caja = new THREE.Box3(), una = new THREE.Box3(), paso = new THREE.Matrix4();
+    cuerpo.updateWorldMatrix(true, true);
+    const inversa = cuerpo.matrixWorld.clone().invert();
+    cuerpo.traverseVisible((o) => {
+      const m = o as THREE.InstancedMesh;
+      if (!m.isInstancedMesh || m.material !== material.brasa) return;
+      m.computeBoundingBox();
+      caja.union(una.copy(m.boundingBox!).applyMatrix4(paso.multiplyMatrices(inversa, m.matrixWorld)));
     });
     return caja;
   }
   return {
     cuerpo,
+    brasas,
     escenario,
     medir,
     elegida: () => activo,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Pieza } from '../../../comun/pieza';
 import { barra, caja, malla, punto } from '../../../comun/escena/formas';
+import { trozoCarbon } from '../../../comun/escena/desgaste';
 import { azar, material } from '../../../comun/escena/materiales';
 import { arco, I, polar, R } from './sector';
 
@@ -26,7 +27,7 @@ export const brasero: Pieza = {
       barra(g, [x, -y, -178], [x, y, -178], 8, material.fierro, 8);
     }
     arco(g, 200, 0, 360, -178, 12, material.fierro);
-    const trozo = new THREE.DodecahedronGeometry(0.022);
+    const trozo = trozoCarbon(0.022);
     [material.brasa, material.brasaSuave, material.carbon].forEach((mat, k) => {
       const brasas = new THREE.InstancedMesh(trozo, mat, 90);
       const t = new THREE.Object3D();

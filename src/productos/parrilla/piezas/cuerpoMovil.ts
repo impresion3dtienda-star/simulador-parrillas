@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Pieza } from '../../../comun/pieza';
 import { barra, caja, malla, punto, tubo } from '../../../comun/escena/formas';
+import { trozoCarbon } from '../../../comun/escena/desgaste';
 import { azar, material } from '../../../comun/escena/materiales';
 
 export const cuerpoMovil: Pieza = {
@@ -31,7 +32,7 @@ export const cuerpoMovil: Pieza = {
     caja(g, [612, 546, 4], [0, 245, -240], material.inoxOscuro);
     caja(g, [600, 500, 4], [0, 250, -205], material.negro);
     // Carbón encendido.
-    const trozo = new THREE.DodecahedronGeometry(0.022);
+    const trozo = trozoCarbon(0.022);
     [material.brasa, material.brasaSuave, material.carbon].forEach((mat, k) => {
       const brasas = new THREE.InstancedMesh(trozo, mat, 55);
       const t = new THREE.Object3D();

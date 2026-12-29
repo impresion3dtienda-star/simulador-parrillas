@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { punto } from '../../../comun/escena/formas';
+import { trozoCarbon } from '../../../comun/escena/desgaste';
 import { azar, material } from '../../../comun/escena/materiales';
 
 // Cama de carbón encendido bajo la parrilla de 90 cm, a la altura indicada (mm).
 export function carbonEncendido(g: THREE.Object3D, z: number) {
-  const trozo = new THREE.DodecahedronGeometry(0.022), t = new THREE.Object3D();
+  const trozo = trozoCarbon(0.022), t = new THREE.Object3D();
   [material.brasa, material.brasaSuave, material.carbon].forEach((mat, k) => {
     const brasas = new THREE.InstancedMesh(trozo, mat, 90);
     for (let i = 0; i < 90; i++) {

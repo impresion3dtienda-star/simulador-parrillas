@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Pieza, Punto } from '../../comun/pieza';
 import { barra, caja, malla, punto, type P } from '../../comun/escena/formas';
+import { trozoCarbon } from '../../comun/escena/desgaste';
 import { azar, material } from '../../comun/escena/materiales';
 
 type G = THREE.Object3D;
@@ -84,7 +85,7 @@ export function brazo(g: G, r: number, alcance: number) {
 
 // Cama de brasas de carbón dentro de un óvalo o un rectángulo.
 export function brasas(g: G, rx: number, ry: number, z: number, recta = false) {
-  const trozo = new THREE.DodecahedronGeometry(0.026), t = new THREE.Object3D();
+  const trozo = trozoCarbon(0.026), t = new THREE.Object3D();
   const cuantas = Math.round((rx * ry) / 480);
   [material.brasa, material.brasaSuave, material.carbon].forEach((mat, k) => {
     const m = new THREE.InstancedMesh(trozo, mat, cuantas);

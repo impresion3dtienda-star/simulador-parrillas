@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { carbon, metal } from './desgaste';
 import { superficie } from './superficies';
 
 function lienzo(ancho: number, alto: number, pintar: (c: CanvasRenderingContext2D) => void) {
@@ -41,7 +42,7 @@ const vetas = lienzo(512, 512, (c) => {
 });
 
 const refractarioTextura = lienzo(256, 256, (c) => {
-  c.fillStyle = '#b08a62';
+  c.fillStyle = '#ab967c';
   c.fillRect(0, 0, 256, 256);
   granos(c, 256, 2600, 0.14);
 });
@@ -59,30 +60,22 @@ const oxido = lienzo(256, 256, (c) => {
   granos(c, 256, 1500, 0.08);
 });
 
-const cepillado = lienzo(256, 256, (c) => {
-  c.fillStyle = '#909090';
-  c.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 700; i++) {
-    c.fillStyle = `rgba(${azar(i) > 0.5 ? '255,255,255' : '0,0,0'},0.12)`;
-    c.fillRect(0, azar(i + 9) * 256, 256, 1);
-  }
-});
-cepillado.colorSpace = THREE.NoColorSpace;
-
 const estandar = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
 
 export const material = {
-  inox: estandar({ color: '#d9dcde', metalness: 1, roughness: 0.62, roughnessMap: cepillado }),
-  inoxOscuro: estandar({ color: '#8b9093', metalness: 1, roughness: 0.4 }),
-  grafito: estandar({ color: '#3a3d40', metalness: 0.45, roughness: 0.5 }),
-  fierro: estandar({ color: '#55585a', metalness: 0.85, roughness: 0.38 }),
-  negro: estandar({ color: '#131415', metalness: 0.2, roughness: 0.6 }),
+  inox: metal(estandar({ color: '#aeb1b2', metalness: 1, roughness: 0.33 }), 0.16, 0.1, 0.05, 0.22),
+  inoxOscuro: metal(estandar({ color: '#8b9093', metalness: 1, roughness: 0.4 }), 0.16, 0.1, 0.05, 0.25),
+  // Pintura para alta temperatura: opaca, con poro fino.
+  grafito: metal(estandar({ color: '#2b2d2f', metalness: 0.15, roughness: 0.6 }), 0.14, 0.14, 0.07, 0),
+  // Fierro curado con aceite, con manchas de uso.
+  fierro: metal(estandar({ color: '#4b4744', metalness: 0.75, roughness: 0.46 }), 0.26, 0.28, 0.09, 0.1),
+  negro: metal(estandar({ color: '#131415', metalness: 0.1, roughness: 0.62 }), 0.14, 0.1, 0.04, 0),
   madera: estandar({ map: vetas, roughness: 0.55 }),
   refractario: estandar({ map: refractarioTextura, roughness: 0.95 }),
-  junta: estandar({ color: '#4a4038', roughness: 1 }),
-  carbon: estandar({ color: '#1b1917', roughness: 0.95 }),
-  brasa: estandar({ color: '#2a0d04', emissive: '#ff4a0a', emissiveIntensity: 3.2, roughness: 1 }),
-  brasaSuave: estandar({ color: '#1f0c06', emissive: '#c42a04', emissiveIntensity: 1.3, roughness: 1 }),
+  junta: estandar({ color: '#6b6055', roughness: 1 }),
+  carbon: carbon(estandar({ roughness: 0.95 }), 0.12, 0.7),
+  brasa: carbon(estandar({ roughness: 1 }), 3.4, 0.8),
+  brasaSuave: carbon(estandar({ roughness: 1 }), 1.7, 1),
   cuerda: estandar({ color: '#d9c7a0', roughness: 0.85 }),
   blanco: estandar({ color: '#e9e6df', roughness: 0.7 }),
   obra: estandar({ color: '#e0d6c2', roughness: 0.92 }),

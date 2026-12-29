@@ -2,9 +2,9 @@ import type { Material } from 'three';
 import { crearObra, type Obra } from '../../../comun/escena/obra';
 import { azar, material } from '../../../comun/escena/materiales';
 
-const tonos = ['#d9c7a5', '#c9b088', '#dfd0b0', '#b8946c', '#cdb78f'].map((color) => {
+const tonos = ['#e6dfd4', '#d6cdc1', '#efe8dd', '#c2b3a4', '#dbd0c2'].map((color) => {
   const m = material.refractario.clone();
-  m.color.set(color).multiplyScalar(1.25);
+  m.color.set(color).multiplyScalar(1.1);
   return m;
 });
 
@@ -18,6 +18,8 @@ export function hogar(o: Obra, cuerpo: Material, tapa: Material, respaldo?: Mate
     caja(0.02, 0.3, 0.6, material.refractario, l * 0.466, 0.7, -0.27);
   }
   if (respaldo) return void caja(0.93, 1.14, 0.05, respaldo, 0, 0.7, -0.675);
+  // Mezcla entre los ladrillos.
+  caja(0.925, 1.132, 0.036, material.junta, 0, 0.7, -0.678, 0.002);
   for (let f = 0; f < 10; f++)
     for (let i = 0; i < 5; i++) {
       const corrido = f % 2 ? 0.094 : 0;
