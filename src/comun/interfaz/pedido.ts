@@ -1,9 +1,10 @@
 import { pesos, type Cotizacion } from '../cotizador/cotizador';
-import { comunas } from '../cotizador/comunas';
+import { crearBuscadorComuna } from './buscadorComuna';
 import { crearTarjeta, enviarImagen } from '../cotizador/tarjeta';
 
 interface Opciones {
   marca: string;
+  abono: { enlace: string; monto: number };
   // Lo que se está armando ahora.
   cotizacion: () => Cotizacion;
   foto: () => string;
@@ -32,12 +33,7 @@ export function crearPedido(o: Opciones) {
     }, console.error);
   }
 
-  $('cliente-comuna').append(...comunas.map(({ region, comunas: lista }) => {
-    const grupo = document.createElement('optgroup');
-    grupo.label = region;
-    grupo.append(...lista.map((nombre) => new Option(nombre)));
-    return grupo;
-  }));
+  const buscador = crearBuscadorComuna($<HTMLInputElement>('cliente-comuna'), $('comunas'));
   // Se recuerdan en este equipo para no escribirlos otra vez.
   const si = () => $<HTMLSelectElement>('cliente-instalacion').value === 'Sí';
   const empotrada = () => ['empotrada', 'bandeja'].includes(o.instalacion().modelo);
@@ -74,7 +70,7 @@ export function crearPedido(o: Opciones) {
 
   // Sin estos datos no se envía: marca los que faltan y lleva al primero.
   function completos() {
-    const faltan = campos.filter((c) => c.obligatorio && c.aplica() && !c.caja.value.trim());
+    const faltan = campos.filter((c) => c.obligatorio && c.aplica() && (c.id === 'comuna' ? !buscador.valida() : !c.caja.value.trim()));
     for (const c of campos) c.caja.toggleAttribute('aria-invalid', faltan.includes(c));
     if (!faltan.length) return true;
     aviso.textContent = 'Completa los datos marcados en rojo para continuar.';
@@ -126,6 +122,15 @@ export function crearPedido(o: Opciones) {
   // Tocar fuera de la ventana también la cierra.
   hoja.addEventListener('click', (e) => e.target === hoja && hoja.close());
   $('enviar').addEventListener('click', () => completos() && o.alEnviar(conCliente()));
+  // El enlace cobra un monto fijo; el pago se revisa en la cuenta de quien vende.
+  const pagar = $<HTMLButtonElement>('pagar');
+  pagar.hidden = !o.abono.enlace;
+  if (o.abono.monto) pagar.textContent = `Pagar abono de ${pesos(o.abono.monto)}`;
+  pagar.addEventListener('click', () => {
+    if (!completos()) return;
+    window.open(o.abono.enlace, '_blank', 'noopener');
+    aviso.textContent = 'Después de pagar, envíanos el comprobante por WhatsApp.';
+  });
   enviarFoto.addEventListener('click', async () => {
     if (!imagen) return;
     aviso.textContent = '';

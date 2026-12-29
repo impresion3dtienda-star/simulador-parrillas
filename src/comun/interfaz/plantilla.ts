@@ -23,7 +23,8 @@ export function ponerPanel(aside: HTMLElement) {
           <fieldset class="cliente">
             <legend>Tus datos</legend>
             <label>Nombre<input type="text" id="cliente-nombre" autocomplete="name" maxlength="60" /></label>
-            <label>Comuna<select id="cliente-comuna"><option value="">Elige tu comuna</option></select></label>
+            <label class="buscador">Comuna<input type="text" id="cliente-comuna" role="combobox" aria-expanded="false" aria-controls="comunas" autocomplete="off" placeholder="Escribe para buscar" maxlength="40" /></label>
+            <ul id="comunas" role="listbox" hidden></ul>
             <label>¿Necesitas instalación?<select id="cliente-instalacion"><option value="">Elige una opción</option><option>Sí</option><option>No</option></select></label>
             <label>¿Cómo la recibes?<select id="cliente-entrega"><option value="">Elige una opción</option><option>Despacho</option><option>Retiro</option></select></label>
             <label>¿Para cuándo la necesitas?<select id="cliente-plazo"><option value="">Elige una opción</option><option>Lo antes posible</option><option>Este mes</option><option>Solo estoy cotizando</option></select></label>
@@ -38,6 +39,7 @@ export function ponerPanel(aside: HTMLElement) {
           <p class="total"><span>Total<small>IVA incluido · precios de ejemplo</small></span><b id="pedido-total"></b></p>
           <button type="button" class="principal" id="enviar">Enviar por WhatsApp</button>
           <button type="button" id="enviar-foto">Enviar foto</button>
+          <button type="button" id="pagar" hidden>Pagar abono</button>
           <div class="par">
             <button type="button" id="descargar">Descargar PDF</button>
             <button type="button" id="pedido-seguir">Seguir armando</button>

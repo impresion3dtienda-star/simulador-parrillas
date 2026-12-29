@@ -12,7 +12,8 @@ export function crearPdf(titulo: string, c: Cotizacion, foto?: Foto) {
   pdf.text(c.modelo, 15, (y += 7));
   for (const dato of c.cliente ?? [])
     for (const renglon of pdf.splitTextToSize(dato, 180)) pdf.text(renglon, 15, (y += 5));
-  y += 6;
+  // Un espacio para separar los datos de las piezas.
+  y += c.cliente?.length ? 10 : 6;
   if (foto) {
     // Cabe en 180 x 100 mm sin deformarse.
     const ancho = Math.min(180, 100 * foto.proporcion);

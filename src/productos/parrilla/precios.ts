@@ -105,5 +105,9 @@ export const condiciones = [
   'Forma de pago: a coordinar.',
 ];
 
+// Abono para reservar. Pegar el enlace de pago (Mercado Pago, Flow...) y el monto que cobra ese enlace.
+// Mientras el enlace esté vacío, el botón "Pagar abono" no se muestra.
+export const abono = { enlace: '', monto: 0 };
+
 // Número que recibe las cotizaciones (código de país, sin + ni espacios).
 export const whatsapp = '56945190307';

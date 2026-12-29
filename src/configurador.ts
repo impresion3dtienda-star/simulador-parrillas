@@ -8,7 +8,7 @@ import { contenidoEspacio } from './productos/parrilla/parrilla';
 import { modelos, type Modelo } from './productos/parrilla/modelos';
 import { retrato } from './productos/parrilla/retratos';
 import { fichaFogon } from './productos/fogones/modeloFogon';
-import { condiciones, instalacion, precios, whatsapp } from './productos/parrilla/precios';
+import { abono, condiciones, instalacion, precios, whatsapp } from './productos/parrilla/precios';
 import { mensajeWhatsapp, type Cotizacion } from './comun/cotizador/cotizador';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -96,6 +96,7 @@ export function crearConfigurador(aside: HTMLElement, escena: Escenario, avisar:
 
   const pintarTotal = crearPedido({
     marca: 'Origen Quincho',
+    abono,
     cotizacion,
     instalacion: () => ({ modelo: elegido, valor: instalacion[elegido] }),
     foto: () => escena.foto().datos,
