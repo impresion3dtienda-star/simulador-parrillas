@@ -46,7 +46,18 @@ crearConfigurador(document.querySelector('aside')!, {
   ...armado.escenario,
   foto: () => camara!.foto(),
 }, undefined, undefined, 'bandeja');
-$('elegida').textContent = $('detalle').textContent;
+// Lo elegido en el simulador, con su dibujo cuando ya está listo.
+function pintarElegida() {
+  const [nombre, ...medidas] = $('detalle').textContent!.split(' · ');
+  $('elegida').textContent = nombre;
+  $('elegida-medidas').textContent = medidas.join(' · ');
+  const dibujo = document.querySelector<HTMLImageElement>('.producto[aria-pressed="true"] img')?.getAttribute('src');
+  const miniatura = $('miniatura') as HTMLImageElement;
+  miniatura.hidden = !dibujo;
+  if (dibujo) miniatura.src = dibujo;
+}
+pintarElegida();
+new MutationObserver(pintarElegida).observe(document.querySelector('aside')!, { subtree: true, attributeFilter: ['src', 'aria-pressed'] });
 crearSelector($('ambientes'), [...ambientes, { id: 'patio', nombre: 'Mi patio' }],
   (id) => { location.href = `../?ambiente=${id}`; }, 'patio');
 addEventListener('pageshow', (e) => e.persisted && location.reload());
@@ -70,7 +81,7 @@ $('ver').addEventListener('click', async () => {
   const boton = $('ver') as HTMLButtonElement;
   boton.disabled = true;
   try {
-    camara = await abrirCamara(armado, Number(estatura.value), () => ($('elegida').textContent = $('detalle').textContent));
+    camara = await abrirCamara(armado, Number(estatura.value), pintarElegida);
   } catch (error) {
     console.error(error);
     $('aviso').textContent = 'Falta el permiso de cámara o de movimiento. Recarga la página, toca el botón y elige Permitir.';
@@ -89,7 +100,7 @@ archivo.addEventListener('change', async () => {
   usarFoto.textContent = 'Abriendo la foto…';
   try {
     const foto = await leerFoto(elegido);
-    camara = await abrirCamara(armado, Number(estatura.value), () => ($('elegida').textContent = $('detalle').textContent), foto);
+    camara = await abrirCamara(armado, Number(estatura.value), pintarElegida, foto);
   } catch (error) {
     console.error(error);
     $('aviso').textContent = 'No se pudo abrir esa foto. Prueba con otra, ojalá en formato JPG.';
