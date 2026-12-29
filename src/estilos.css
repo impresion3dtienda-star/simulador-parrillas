@@ -19,6 +19,21 @@ button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 aside { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--borde); }
 aside header { padding: 18px 16px 14px; border-bottom: 1px solid var(--borde); }
 h1 { margin: 0; font-size: 1.2rem; }
+/* Conócenos */
+aside header { position: relative; }
+#abrir-taller { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); min-height: 34px; padding: 0 12px; border: 1px solid #5a5e66; border-radius: 17px; background: var(--fondo); font-size: 0.78rem; font-weight: 600; }
+aside header:has(#abrir-taller) { padding-right: 112px; }
+#taller { width: min(460px, 100%); max-width: none; max-height: min(92dvh, 820px); margin: auto; padding: 0; border: 1px solid var(--borde); border-radius: 16px; background: var(--fondo); color: var(--texto); overflow: hidden; }
+#taller::backdrop { background: #000a; }
+#taller .cerrar { width: 44px; min-height: 44px; border: 0; background: none; }
+.taller-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 12px; font-size: 0.9rem; line-height: 1.5; }
+.taller-cuerpo h3 { margin: 14px 0 6px; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
+.taller-cuerpo p { margin: 8px 0 0; }
+.galeria { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.galeria img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.enlaces { display: grid; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--borde); }
+.enlaces a { display: grid; place-items: center; min-height: 46px; border: 1px solid #5a5e66; border-radius: 10px; color: inherit; font-weight: 600; text-decoration: none; }
+.enlaces a.principal { border-color: #25d366; background: #25d366; color: #06240f; }
 aside header p, footer { margin: 4px 0 0; font-size: 0.8rem; color: var(--suave); }
 section { padding: 14px 16px 2px; }
 h2 { margin: 0 0 10px; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }

@@ -89,6 +89,9 @@ body > #ambientes { left: calc((100% - 360px) / 2); bottom: 14px; }
 @keyframes apagar { 80% { opacity: 1; } 100% { opacity: 0; } }
 .eligiendo #camara { background: var(--fondo) center / cover; }
 .eligiendo #camara :is(.controles, #cerrar) { display: none; }
+/* En Mi patio no se ofrece "Conócenos": el espacio es para la foto. */
+#abrir-taller { display: none; }
+aside header:has(#abrir-taller) { padding-right: 14px; }
 /* La foto del patio es más alta que ancha: se muestra entera. */
 #pedido-foto { height: 230px !important; object-fit: contain; }
 #total-barra { padding-bottom: max(10px, env(safe-area-inset-bottom)); }

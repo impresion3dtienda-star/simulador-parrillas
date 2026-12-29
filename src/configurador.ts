@@ -3,6 +3,8 @@ import { crearMiniaturas } from './comun/escena/miniaturas';
 import { crearPanel, crearProductos } from './comun/interfaz/panel';
 import { crearPedido } from './comun/interfaz/pedido';
 import { ponerPanel } from './comun/interfaz/plantilla';
+import { crearTaller } from './comun/interfaz/taller';
+import { fotos, taller } from './productos/parrilla/taller/datos';
 import type { Pieza, Punto } from './comun/pieza';
 import { contenidoEspacio } from './productos/parrilla/parrilla';
 import { modelos, type Modelo } from './productos/parrilla/modelos';
@@ -36,6 +38,7 @@ function leer(): Guardado | undefined {
 // Panel de productos, piezas y accesorios, con su cotización. Sirve para cualquier escenario.
 export function crearConfigurador(aside: HTMLElement, escena: Escenario, avisar: (texto: string) => void = () => {}, ayuda = '', inicial = modelos[0].id) {
   ponerPanel(aside);
+  crearTaller(aside.querySelector('header')!, { marca: 'Origen Quincho', whatsapp, fotos, ...taller });
   const recordado = leer();
   let armando = true;
 
