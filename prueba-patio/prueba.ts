@@ -1,10 +1,11 @@
+import '../src/estilos.css';
 import './prueba.css';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { crearConfigurador } from '../src/configurador';
+import { crearSelector } from '../src/comun/interfaz/panel';
+import { ambientes } from '../src/productos/parrilla/escenarios/ambientes';
 import { pasoInterrumpido } from './borrador';
 import { abrirCamara } from './camara';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { crearArmado } from './armado';
 
 const $ = (id: string) => document.getElementById(id)!;
 const url = (archivo: string) => new URL(archivo, location.href).href;
@@ -37,22 +38,38 @@ const sistema = $('sistema');
 sistema.hidden = !esIphone && !esAndroid;
 sistema.addEventListener('click', () => (esIphone ? abrirIphone() : abrirAndroid()));
 
-let parrilla: THREE.Object3D | undefined;
+// El mismo panel del simulador, con lo que ya se había armado allá.
+const armado = crearArmado();
+let camara: Awaited<ReturnType<typeof abrirCamara>> | undefined;
+crearConfigurador(document.querySelector('aside')!, {
+  ...armado.escenario,
+  foto: () => camara!.foto(),
+}, undefined, undefined, 'bandeja');
+$('elegida').textContent = $('detalle').textContent;
+crearSelector($('ambientes'), [...ambientes, { id: 'patio', nombre: 'Mi patio' }],
+  (id) => { location.href = `../?ambiente=${id}`; }, 'patio');
+addEventListener('pageshow', (e) => e.persisted && location.reload());
+
+const estatura = $('estatura') as HTMLSelectElement;
+const anterior = localStorage.getItem('estatura');
+if (anterior) estatura.value = anterior;
+if (!estatura.value) estatura.value = '1.7';
+
 $('ver').addEventListener('click', async () => {
   if (!esIphone && !esAndroid) {
     const enlace = document.createElement('a');
-    enlace.href = `https://wa.me/?text=${encodeURIComponent(location.origin + location.pathname)}`;
+    enlace.href = `https://wa.me/?text=${encodeURIComponent(new URL('../', location.href).href)}`;
     enlace.target = '_blank';
     enlace.rel = 'noopener';
     enlace.textContent = 'Enviarme el enlace por WhatsApp';
-    return $('aviso').replaceChildren('Esto necesita la cámara del teléfono. Abre esta página ahí. ', enlace);
+    return $('aviso').replaceChildren('Esto necesita la cámara del teléfono. Abre el simulador ahí y toca Mi patio. ', enlace);
   }
-  if (!parrilla) return void ($('aviso').textContent = 'La parrilla todavía se está cargando. Espera un momento.');
   $('aviso').textContent = '';
+  localStorage.setItem('estatura', estatura.value);
   const boton = $('ver') as HTMLButtonElement;
   boton.disabled = true;
   try {
-    await abrirCamara(parrilla, Number(($('estatura') as HTMLSelectElement).value));
+    camara = await abrirCamara(armado, Number(estatura.value), () => ($('elegida').textContent = $('detalle').textContent));
   } catch (error) {
     console.error(error);
     $('aviso').textContent = 'Falta el permiso de cámara o de movimiento. Recarga la página, toca el botón y elige Permitir.';
@@ -61,51 +78,10 @@ $('ver').addEventListener('click', async () => {
 });
 const avisarSinCamara = () => {
   if (location.hash === '#sin-camara')
-    $('aviso').textContent = 'Este teléfono no puede mostrarla con la cámara. Puedes girarla aquí arriba con el dedo.';
+    $('aviso').textContent = 'Este teléfono no tiene el visor para caminar alrededor. Usa Abrir la cámara.';
 };
 addEventListener('hashchange', avisarSinCamara);
 avisarSinCamara();
 // La vez anterior el teléfono cerró la página mientras se borraba algo.
 const paso = pasoInterrumpido();
 if (paso) $('aviso').textContent = `La vez pasada el teléfono cerró la página al quitar algo (paso: ${paso}). Puedes seguir sin usar esa opción.`;
-
-// Vista para girarla en la misma página.
-const vista = $('vista');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-const escena = new THREE.Scene();
-escena.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camara = new THREE.PerspectiveCamera(32, 1, 0.1, 20);
-const controles = new OrbitControls(camara, renderer.domElement);
-controles.target.set(0, 0.55, 0);
-controles.enablePan = false;
-controles.minDistance = 1.5;
-controles.maxDistance = 6;
-controles.maxPolarAngle = 1.5;
-const dibujar = () => renderer.render(escena, camara);
-controles.addEventListener('change', dibujar);
-vista.append(renderer.domElement);
-
-let colocada = false;
-new ResizeObserver(() => {
-  const { clientWidth: w, clientHeight: h } = vista;
-  renderer.setSize(w, h);
-  camara.aspect = w / h;
-  camara.updateProjectionMatrix();
-  // En pantallas angostas se aleja para que quepa entera.
-  if (!colocada) camara.position.set(0.5, 0.5, 1).normalize().multiplyScalar(Math.max(3, 3.6 / camara.aspect)).add(controles.target);
-  colocada = true;
-  controles.update();
-  dibujar();
-}).observe(vista);
-
-new GLTFLoader().loadAsync('bandeja.glb').then(({ scene }) => {
-  escena.add(scene);
-  parrilla = scene;
-  $('cargando').remove();
-  dibujar();
-}, (error) => {
-  console.error(error);
-  $('cargando').textContent = 'No se pudo cargar la parrilla. Recarga la página.';
-});

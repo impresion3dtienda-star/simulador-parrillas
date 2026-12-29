@@ -1,27 +1,23 @@
-:root { color-scheme: dark; }
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh; background: #141518; color: #f2f2f0; font-family: system-ui, sans-serif; }
-#vista { position: relative; height: 52dvh; background: radial-gradient(circle at 50% 40%, #d9d6cf, #8d8a84); touch-action: none; }
-#vista canvas { display: block; }
-#cargando { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #33363c; }
-main { max-width: 560px; margin: 0 auto; padding: 16px; }
-h1 { margin: 0; font-size: 1.25rem; }
-.medidas { margin: 4px 0 14px; font-size: 0.85rem; color: #a9acb2; }
-#ver { width: 100%; min-height: 54px; border: 0; border-radius: 12px; background: #ff8a3d; color: #1a1008; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+/* Inicio: van después de los estilos del simulador (src/estilos.css) */
+#inicio { height: 100dvh; overflow-y: auto; max-width: 560px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 24px; }
+#inicio h1 { font-size: 1.35rem; }
+#volver { display: inline-block; padding: 10px 0 14px; font-size: 0.88rem; color: #c9ccd1; }
+.medidas { margin: 4px 0 14px; font-size: 0.88rem; color: #a9acb2; }
+#ver { width: 100%; min-height: 54px; border: 0; border-radius: 12px; background: #ff8a3d; color: #1a1008; font-size: 1.05rem; font-weight: 700; }
 #ver:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#ver:disabled { opacity: 0.6; }
 #aviso { margin: 10px 0 0; font-size: 0.9rem; color: #ffc49b; }
 #aviso:empty { display: none; }
 #aviso a { color: inherit; }
 ol { margin: 16px 0; padding-left: 1.3em; line-height: 1.6; font-size: 0.92rem; }
-.nota { font-size: 0.78rem; color: #a9acb2; }
+#inicio .nota { text-align: left; }
 .estatura { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.92rem; }
 select { min-height: 44px; padding: 0 12px; border: 1px solid #5a5e66; border-radius: 10px; background: #202226; color: inherit; font: inherit; }
-#sistema { min-height: 44px; padding: 0; border: 0; background: none; color: #a9acb2; font: inherit; font-size: 0.85rem; text-decoration: underline; }
-#ver:disabled { opacity: 0.6; }
+#sistema { min-height: 44px; padding: 0; border: 0; background: none; color: #a9acb2; font-size: 0.85rem; text-align: left; text-decoration: underline; }
 [hidden] { display: none !important; }
 /* Pantalla de la cámara */
-.con-camara { overflow: hidden; }
 #camara { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#escenario { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 0.35s; }
 #video, #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
 #video { object-fit: cover; }
 #lienzo canvas { display: block; touch-action: none; }
@@ -31,7 +27,8 @@ select { min-height: 44px; padding: 0 12px; border: 1px solid #5a5e66; border-ra
 .controles { position: absolute; left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); }
 #camara #poner { width: 100%; min-height: 58px; background: #ff8a3d; color: #1a1008; font-size: 1.1rem; }
 #camara #poner:disabled { opacity: 0.5; }
-.ajustes { display: none; justify-content: space-between; align-items: end; gap: 12px; }
+#camara #elegir { flex: 1 0 100%; min-height: 54px; background: #ff8a3d; color: #1a1008; font-size: 1rem; }
+.ajustes { display: none; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
 #fondo, #trazo { position: absolute; inset: 0; width: 100%; height: 100%; display: none; touch-action: none; }
 .congelada #fondo, .borrando #trazo { display: block; }
 #trazo { opacity: 0.55; }
@@ -50,4 +47,20 @@ select { min-height: 44px; padding: 0 12px; border: 1px solid #5a5e66; border-ra
 .giros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .lado button { min-height: 46px; font-size: 0.92rem; }
 .giros button { font-size: 1.4rem; }
-#camara #foto { background: #ff8a3d; color: #1a1008; }
+/* Elegir piezas: el panel del simulador, abajo (o al lado en pantallas anchas) */
+aside, #elegir-listo, body > #ambientes { visibility: hidden; position: fixed; z-index: 20; }
+aside { right: 0; top: 0; bottom: 0; width: 360px; background: var(--fondo); }
+body > #ambientes { left: calc((100% - 360px) / 2); bottom: 14px; }
+#elegir-listo { top: 12px; right: 372px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: #ff8a3d; color: #1a1008; font-weight: 700; }
+.eligiendo :is(aside, #elegir-listo, #ambientes) { visibility: visible; }
+.eligiendo #camara { background: var(--fondo) center / cover; }
+.eligiendo #camara :is(.controles, #guia, #cerrar) { display: none; }
+.eligiendo #lienzo canvas { pointer-events: none; }
+/* La foto del patio es más alta que ancha: se muestra entera. */
+#pedido-foto { height: 230px !important; object-fit: contain; }
+#total-barra { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+@media (max-width: 800px) {
+  aside { top: 44%; left: 0; width: auto; }
+  body > #ambientes { left: 50%; bottom: calc(56% + 10px); }
+  #elegir-listo { right: 12px; top: max(12px, env(safe-area-inset-top)); }
+}

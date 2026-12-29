@@ -1,6 +1,7 @@
 // Cámara propia: el video de fondo y la parrilla encima, apoyada en el piso.
 // Usa la inclinación del teléfono y su altura para calcular dónde está el piso. El tamaño nunca cambia.
 import * as THREE from 'three';
+import type { Armado } from './armado';
 import { crearBorrador } from './borrador';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -54,7 +55,7 @@ function crearHuella(ancho: number, fondo: number) {
   return g;
 }
 
-export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
+export async function abrirCamara(armado: Armado, estatura: number, alCerrar: () => void) {
   // El permiso de movimiento se pide primero: iPhone lo exige justo al tocar el botón.
   const Movimiento = window.DeviceOrientationEvent as unknown as ConPermiso | undefined;
   if (!Movimiento) throw new Error('movimiento');
@@ -88,10 +89,32 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   camara.position.set(0, estatura - 0.3, 0);
 
   const producto = new THREE.Group();
-  const cuerpo = parrilla.clone();
-  cuerpo.traverse((o) => { o.castShadow = true; });
-  const medida = new THREE.Box3().setFromObject(cuerpo).getSize(new THREE.Vector3());
-  const huella = crearHuella(medida.x, medida.z);
+  const { cuerpo } = armado;
+  const medida = new THREE.Vector3(), limites = new THREE.Box3();
+  let huella = new THREE.Group();
+  // Al cambiar piezas, cambia lo que ocupa en el piso.
+  function actualizar() {
+    limites.copy(armado.medir());
+    limites.getSize(medida);
+    huella.removeFromParent();
+    huella.traverse((o) => {
+      const { geometry, material } = o as THREE.Mesh;
+      geometry?.dispose();
+      const m = material as THREE.SpriteMaterial | undefined;
+      m?.map?.dispose();
+      m?.dispose();
+    });
+    huella = crearHuella(medida.x, medida.z);
+    huella.position.set((limites.min.x + limites.max.x) / 2, 0, (limites.min.z + limites.max.z) / 2);
+    producto.add(huella);
+    if (eligiendo) {
+      if (armado.elegida() !== anterior) alejar();
+      enfocar();
+    }
+    anterior = armado.elegida();
+  }
+  // Mientras se eligen piezas, el panel tapa parte de la pantalla.
+  let eligiendo = false, soloParaElegir = false, anterior = armado.elegida();
   const sol = new THREE.DirectionalLight('#fff4e2', 1.6);
   sol.position.set(0.8, 3, 1);
   sol.castShadow = true;
@@ -101,9 +124,11 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.ShadowMaterial({ opacity: 0.6 }));
   sombra.rotation.x = -Math.PI / 2;
   sombra.receiveShadow = true;
-  producto.add(cuerpo, huella, sol, sol.target, sombra);
+  producto.add(cuerpo, sol, sol.target, sombra);
   producto.visible = false;
   escena.add(producto);
+  actualizar();
+  armado.oir(actualizar);
 
   // Hacia dónde apunta el teléfono.
   const apunta = new THREE.Quaternion(), angulos = new THREE.Euler();
@@ -131,7 +156,10 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     renderer.setSize(w, h);
   }
   medir();
-  oir(window, 'resize', medir);
+  oir(window, 'resize', () => {
+    medir();
+    enfocar();
+  });
   oir(video, 'resize', medir);
 
   // Punto del piso que se ve en un lugar de la pantalla (-1 a 1).
@@ -146,6 +174,56 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     const d = Math.hypot(p.x, p.z);
     if (d < 0.01) return null;
     return p.multiplyScalar(THREE.MathUtils.clamp(d, CERCA, LEJOS) / d);
+  }
+
+  // Parte de la pantalla que deja libre el panel, y cómo mover la imagen para que la parrilla quede ahí.
+  const panel = document.querySelector('aside')!, tablero = $('escenario');
+  const vista = { x: 0, y: 0, escala: 1, ancho: 1, alto: 1 };
+  // Dónde se ve la parrilla en la pantalla.
+  function recuadro() {
+    const w = caja.clientWidth, h = caja.clientHeight, r = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    camara.updateMatrixWorld();
+    producto.updateMatrixWorld();
+    const p = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+      p.set(limites[i & 1 ? 'max' : 'min'].x, limites[i & 2 ? 'max' : 'min'].y, limites[i & 4 ? 'max' : 'min'].z);
+      producto.localToWorld(p).project(camara);
+      r.x0 = Math.min(r.x0, ((p.x + 1) * w) / 2);
+      r.x1 = Math.max(r.x1, ((p.x + 1) * w) / 2);
+      r.y0 = Math.min(r.y0, ((1 - p.y) * h) / 2);
+      r.y1 = Math.max(r.y1, ((1 - p.y) * h) / 2);
+    }
+    return r;
+  }
+  // Si la parrilla nueva es más grande y no cabe, se pone más atrás. El tamaño no cambia.
+  const elegido = new THREE.Vector3();
+  function alejar() {
+    // Siempre se parte de donde la persona la puso.
+    producto.position.copy(elegido);
+    for (let i = 0; i < 40; i++) {
+      const { x0, x1, y0, y1 } = recuadro();
+      const cabe = x0 > 0 && x1 < caja.clientWidth && y0 > 0 && y1 < caja.clientHeight;
+      if (cabe || Math.hypot(producto.position.x, producto.position.z) > 5) return;
+      producto.position.multiplyScalar(1.04);
+    }
+  }
+  function enfocar() {
+    const w = caja.clientWidth, h = caja.clientHeight;
+    Object.assign(vista, { x: 0, y: 0, escala: 1, ancho: w, alto: h });
+    if (eligiendo) {
+      const r = panel.getBoundingClientRect();
+      if (r.top > 1) vista.alto = r.top;
+      else vista.ancho = r.left;
+      const { x0, x1, y0, y1 } = recuadro();
+      // Abajo se deja lugar para los botones de escenario.
+      const libre = vista.alto - 66;
+      const s = vista.escala = THREE.MathUtils.clamp(Math.min((vista.ancho - 24) / (x1 - x0), libre / (y1 - y0)), 0.45, 2.2);
+      const correr = (centro: number, a: number, total: number, hueco: number) =>
+        total * s < hueco ? (hueco - total * s) / 2 : THREE.MathUtils.clamp(a - centro * s, hueco - total * s, 0);
+      vista.x = correr((x0 + x1) / 2, vista.ancho / 2, w, vista.ancho);
+      vista.y = correr((y0 + y1) / 2, 14 + libre / 2, h, vista.alto);
+    }
+    tablero.style.transform = eligiendo ? `translate(${vista.x}px, ${vista.y}px) scale(${vista.escala})` : '';
   }
 
   let puesta = false;
@@ -329,7 +407,41 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     pintar(false);
     poner(true);
   });
-  oir($('foto'), 'click', async () => {
+  // Elegir parrilla y accesorios con el panel del simulador. La imagen queda quieta para poder mirar el panel.
+  function elegir(si: boolean) {
+    if (si && !congelada) {
+      camara.quaternion.copy(apunta);
+      borrador!.congelar(video);
+      congelada = soloParaElegir = true;
+      caja.classList.add('congelada');
+    }
+    if (!si && soloParaElegir) {
+      soloParaElegir = false;
+      soltarImagen();
+    }
+    // Si la imagen se achica, los costados se rellenan con la misma foto desenfocada.
+    if (si) {
+      const borroso = document.createElement('canvas');
+      borroso.width = 12;
+      borroso.height = 26;
+      borroso.getContext('2d')!.drawImage($<HTMLCanvasElement>('fondo'), 0, 0, 12, 26);
+      caja.style.backgroundImage = `url(${borroso.toDataURL()})`;
+    } else caja.style.backgroundImage = '';
+    if (si) elegido.copy(producto.position);
+    eligiendo = si;
+    document.body.classList.toggle('eligiendo', si);
+    enfocar();
+    if (!si) poner(true);
+  }
+  oir($('elegir'), 'click', () => elegir(true));
+  oir($('elegir-listo'), 'click', () => {
+    elegir(false);
+    if (armado.sinCampana()) indicar('La campana no se dibuja aquí porque va colgada del muro, pero sigue en tu cotización.');
+  });
+
+  // Fondo y parrilla en una sola imagen.
+  function componer(conMedidas: boolean) {
+    huella.visible = conMedidas;
     const dibujo = document.createElement('canvas');
     dibujo.width = renderer.domElement.width;
     dibujo.height = renderer.domElement.height;
@@ -340,6 +452,11 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     else c.drawImage(video, (w - vw * e) / 2, (h - vh * e) / 2, vw * e, vh * e);
     renderer.render(escena, camara);
     c.drawImage(renderer.domElement, 0, 0);
+    huella.visible = true;
+    return dibujo;
+  }
+  oir($('foto'), 'click', async () => {
+    const dibujo = componer(true);
     const datos = await new Promise<Blob | null>((listo) => dibujo.toBlob(listo, 'image/jpeg', 0.9));
     if (!datos) return;
     const archivo = new File([datos], 'mi-parrilla.jpg', { type: 'image/jpeg' });
@@ -353,6 +470,8 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
 
   function cerrar() {
     soltar();
+    if (eligiendo) elegir(false);
+    armado.oir(() => {});
     fin.abort();
     renderer.setAnimationLoop(null);
     for (const pista of flujo.getTracks()) pista.stop();
@@ -362,6 +481,22 @@ export async function abrirCamara(parrilla: THREE.Object3D, estatura: number) {
     lienzo.replaceChildren();
     caja.hidden = true;
     document.body.classList.remove('con-camara');
+    alCerrar();
   }
   oir($('cerrar'), 'click', cerrar);
+
+  return {
+    // Para la cotización: la parte de la imagen que se está viendo.
+    foto() {
+      const todo = componer(false), d = todo.width / caja.clientWidth, { y, escala, alto } = vista;
+      // Sin los costados de relleno.
+      const ancho = Math.min(vista.ancho, caja.clientWidth * escala), x = Math.min(0, vista.x);
+      const recorte = document.createElement('canvas');
+      recorte.width = Math.round(Math.min(ancho * 2, 1600));
+      recorte.height = Math.round((recorte.width * alto) / ancho);
+      const k = recorte.width / ancho, c = recorte.getContext('2d')!;
+      c.drawImage(todo, x * k, y * k, (todo.width / d) * escala * k, (todo.height / d) * escala * k);
+      return { datos: recorte.toDataURL('image/jpeg', 0.88), proporcion: ancho / alto };
+    },
+  };
 }

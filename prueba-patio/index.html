@@ -2,16 +2,16 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#141518" />
-    <title>Prueba · Ver en mi patio</title>
+    <title>Mi patio · Simulador de parrillas</title>
   </head>
   <body>
-    <div id="vista"><p id="cargando">Cargando la parrilla…</p></div>
-    <main>
-      <h1>Empotrada con bandeja</h1>
-      <p class="medidas">Con el mesón: 164 cm de ancho · 62 cm de fondo · 117 cm de alto</p>
+    <div id="inicio">
+      <a id="volver" href="../">← Volver al simulador</a>
+      <h1>Mírala en tu patio</h1>
+      <p class="medidas" id="elegida"></p>
       <label class="estatura">Tu estatura
         <select id="estatura">
           <option value="1.5">1,50 m</option><option value="1.55">1,55 m</option><option value="1.6">1,60 m</option>
@@ -19,22 +19,24 @@
           <option value="1.8">1,80 m</option><option value="1.85">1,85 m</option><option value="1.9">1,90 m</option>
         </select>
       </label>
-      <button type="button" id="ver">Ver en mi patio</button>
+      <button type="button" id="ver">Abrir la cámara</button>
       <p id="aviso" role="status"></p>
       <ol>
         <li>Párate a unos 2 o 3 metros del lugar, con el teléfono a la altura del pecho.</li>
         <li>Si ya hay algo en el lugar, toca <b>Quitar algo</b> y enciérralo con el dedo. La primera vez descarga unos 40 MB: mejor con wifi.</li>
         <li>Apunta al piso y toca <b>Poner aquí</b>.</li>
-        <li>Ajústala con los botones. Puedes girar el cuerpo, pero no camines.</li>
+        <li>Toca <b>Cambiar parrilla y accesorios</b> para armarla sobre tu patio y cotizarla.</li>
       </ol>
-      <button type="button" id="sistema" hidden>Prefiero caminar alrededor</button>
-      <p class="nota">La estatura sirve para calcular el tamaño, que es aproximado: confirma con una huincha. El video no sale de tu teléfono. Se muestra sin campana, porque esa va colgada del muro. Página de prueba.</p>
-    </main>
+      <button type="button" id="sistema" hidden>Prefiero caminar alrededor (solo Empotrada con bandeja)</button>
+      <p class="nota">La estatura sirve para calcular el tamaño, que es aproximado: confirma con una huincha. El video no sale de tu teléfono.</p>
+    </div>
     <div id="camara" hidden>
-      <video id="video" playsinline muted autoplay></video>
-      <canvas id="fondo"></canvas>
-      <div id="lienzo"></div>
-      <canvas id="trazo"></canvas>
+      <div id="escenario">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="fondo"></canvas>
+        <div id="lienzo"></div>
+        <canvas id="trazo"></canvas>
+      </div>
       <button type="button" id="cerrar" aria-label="Cerrar">✕</button>
       <p id="guia" role="status"></p>
       <div class="controles">
@@ -62,9 +64,13 @@
             <button type="button" id="mover">Empezar de nuevo</button>
             <button type="button" id="foto">Sacar foto</button>
           </div>
+          <button type="button" id="elegir">Cambiar parrilla y accesorios</button>
         </div>
       </div>
     </div>
+    <div id="ambientes" role="group" aria-label="Ambiente"></div>
+    <button type="button" id="elegir-listo">Listo</button>
+    <aside></aside>
     <script type="module" src="./prueba.ts"></script>
   </body>
 </html>

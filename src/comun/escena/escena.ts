@@ -42,6 +42,7 @@ export function crearEscena(
   contenedor: HTMLElement,
   puestos: Puesto[],
   ambientes: Ambiente[],
+  primero: Ambiente,
   alTocar: (id: string, espacio?: number) => void,
   alCambiarVista: (v: Vista) => void,
 ) {
@@ -92,7 +93,7 @@ export function crearEscena(
     return a;
   }
   const centroPatio = new THREE.Vector3(0.4, -0.5, 2);
-  let actual = armar(ambientes[0]);
+  let actual = armar(primero);
   let conSoporte = true;
 
   function ponerAmbiente(ambiente: Ambiente) {
@@ -328,7 +329,7 @@ export function crearEscena(
   });
 
   marcarActivo();
-  ponerAmbiente(ambientes[0]);
+  ponerAmbiente(primero);
   ajustar();
   let antes = 0, seguia = false;
   function cuadro(t: number) {
@@ -464,6 +465,13 @@ export function crearEscena(
         ponerAmbiente(ambientes.find((a) => a.id === id)!);
         if (vista === 'panorama' && !movida) mover(vista, true);
       });
+    },
+    // Devuelve la memoria antes de pasar a la cámara.
+    cerrar() {
+      turno++;
+      renderer.setAnimationLoop(null);
+      renderer.dispose();
+      renderer.forceContextLoss();
     },
     mostrarSoporte(si: boolean) {
       conSoporte = si;

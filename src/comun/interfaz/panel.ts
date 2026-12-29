@@ -262,11 +262,11 @@ export function crearBarraVista(
   };
 }
 
-// Botones donde solo uno queda elegido; parte en el primero.
-export function crearSelector(contenedor: HTMLElement, opciones: { id: string; nombre: string }[], alElegir: (id: string) => void) {
-  const botones = opciones.map(({ id, nombre }, i) => {
+// Botones donde solo uno queda elegido.
+export function crearSelector(contenedor: HTMLElement, opciones: { id: string; nombre: string }[], alElegir: (id: string) => void, inicial = opciones[0].id) {
+  const botones = opciones.map(({ id, nombre }) => {
     const boton = crear('button', '', nombre);
-    boton.setAttribute('aria-pressed', String(i === 0));
+    boton.setAttribute('aria-pressed', String(id === inicial));
     boton.addEventListener('click', () => {
       if (boton.getAttribute('aria-pressed') === 'true') return;
       for (const b of botones) b.setAttribute('aria-pressed', String(b === boton));
